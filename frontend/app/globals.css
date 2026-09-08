@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------ *
+ * Design System — Plataforma de Inteligência Financeira
+ * "Modern financial terminal", dark-first. Dados como protagonistas.
+ * Light mode: trocar os valores sob [data-theme="light"] (não finalizado na V1).
+ * ------------------------------------------------------------------ */
+:root {
+  --bg-base: #0b0e11;
+  --bg-surface: #151a21;
+  --bg-surface-2: #1e252e;
+  --bg-inset: #10151b;
+
+  --border-subtle: #2a323c;
+  --border-strong: #3a444f;
+
+  --text-primary: #e6eaf0;
+  --text-secondary: #9aa7b4;
+  --text-muted: #5e6b78;
+
+  --accent: #3b82f6;
+  --accent-weak: #1d3a6b;
+  --pos: #22c55e;
+  --neg: #ef4444;
+  --warn: #f59e0b;
+  --info: #38bdf8;
+
+  --pos-bg: color-mix(in oklab, var(--pos) 16%, var(--bg-surface));
+  --neg-bg: color-mix(in oklab, var(--neg) 16%, var(--bg-surface));
+  --warn-bg: color-mix(in oklab, var(--warn) 14%, var(--bg-surface));
+}
+
+@theme inline {
+  --color-base: var(--bg-base);
+  --color-surface: var(--bg-surface);
+  --color-surface-2: var(--bg-surface-2);
+  --color-inset: var(--bg-inset);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-weak: var(--accent-weak);
+  --color-pos: var(--pos);
+  --color-neg: var(--neg);
+  --color-warn: var(--warn);
+  --color-info: var(--info);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", monospace;
+
+  --radius-card: 10px;
+}
+
+* {
+  border-color: var(--border-subtle);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Números em fonte tabular — colunas e valores alinham */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-surface-2);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--text-muted) 12%, transparent),
+    transparent
+  );
+  animation: shimmer 1.6s infinite;
+}

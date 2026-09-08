@@ -15,6 +15,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import json
 import sys
 
@@ -118,7 +119,7 @@ def cmd_refresh_all(_args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         ensure_data_sources(db)
         s = refresh_all(db, triggered_by="USER")
-    print(json.dumps(s.__dict__, ensure_ascii=False, indent=2))
+    print(json.dumps(dataclasses.asdict(s), ensure_ascii=False, indent=2))
     print(f"status: {s.status}")
     return 0 if s.status != "FAILED" else 1
 
