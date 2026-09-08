@@ -12,8 +12,9 @@ from app.models import CompanyFundamentals
 # Preferência de fonte: cálculo próprio (CVM) antes do Fundamentus.
 SOURCE_PRIORITY = ["internal_calc", "fundamentus"]
 
-# key -> (rótulo, unidade). unidade: pct | ratio | x | currency | shares
+# key -> (rótulo, unidade). unidade: pct | ratio | x | currency | shares | price
 METRIC_META: dict[str, tuple[str, str]] = {
+    "price": ("Preço", "price"),
     "pl": ("P/L", "x"),
     "pvp": ("P/VP", "x"),
     "psr": ("PSR", "x"),

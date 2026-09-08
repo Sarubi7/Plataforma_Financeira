@@ -118,12 +118,129 @@ export interface AssetRow {
   fetched_at: string | null;
   source: SourceRef | null;
   stale: boolean;
+  pl: number | null;
+  pvp: number | null;
+  ev_ebitda: number | null;
+  dividend_yield: number | null;
+  roe: number | null;
+  roic: number | null;
+  net_margin: number | null;
+  net_debt_ebitda: number | null;
+  revenue_cagr_5y: number | null;
+  fundamental_score: number | null;
+  fundamentals_source: string | null;
+  fundamentals_as_of: string | null;
 }
 
 export interface AssetList {
   total: number;
   count: number;
   items: AssetRow[];
+}
+
+export interface MetricValue {
+  key: string;
+  label: string;
+  value: number | null;
+  unit: "pct" | "ratio" | "x" | "currency" | "shares" | "price";
+}
+
+export interface MetricGroup {
+  title: string;
+  metrics: MetricValue[];
+}
+
+export interface FundamentalsResponse {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  source: SourceRef;
+  as_of: string | null;
+  fetched_at: string | null;
+  confidence: string;
+  methodology_version: string | null;
+  is_internal: boolean;
+  note: string | null;
+  groups: MetricGroup[];
+}
+
+export interface ValuationResponse {
+  ticker: string;
+  source: SourceRef;
+  as_of: string | null;
+  fetched_at: string | null;
+  multiples: MetricValue[];
+  note: string | null;
+}
+
+export interface SnapshotBand {
+  label: string;
+  rating: string;
+  basis: string[];
+}
+
+export interface CompanyOverview {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  subsector: string | null;
+  price: number | null;
+  change_pct: number | null;
+  market_cap: number | null;
+  week52_high: number | null;
+  week52_low: number | null;
+  price_source: SourceRef | null;
+  price_as_of: string | null;
+  key_metrics: MetricValue[];
+  snapshot: SnapshotBand[];
+  fundamentals_source: SourceRef | null;
+  fundamentals_as_of: string | null;
+}
+
+export interface ScoreComponent {
+  pillar: string;
+  weight: number;
+  raw: number | null;
+  normalized: number | null;
+  inputs: Record<string, number | null>;
+}
+
+export interface ScoreResponse {
+  ticker: string;
+  score: number | null;
+  band: string;
+  methodology_version: string;
+  components: ScoreComponent[];
+  note: string | null;
+}
+
+export interface ScreenerCriterion {
+  metric: string;
+  op: string;
+  value: number;
+}
+
+export interface ScreenerResult {
+  total_universe: number;
+  with_data: number;
+  matched: number;
+  criteria: ScreenerCriterion[];
+  items: AssetRow[];
+}
+
+export interface CompareCell {
+  key: string;
+  label: string;
+  unit: string;
+  a: number | null;
+  b: number | null;
+  better: "a" | "b" | null;
+}
+
+export interface CompareResponse {
+  a: AssetRow;
+  b: AssetRow;
+  rows: CompareCell[];
 }
 
 export interface DataStatusRow {

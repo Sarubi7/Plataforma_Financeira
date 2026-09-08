@@ -1,12 +1,19 @@
 import type {
   AssetList,
+  AssetRow,
+  CompanyOverview,
+  CompareResponse,
   DataStatusRow,
+  FundamentalsResponse,
   MarketBoard,
   MarketMap,
   MarketPulse,
   Movers,
   OverviewCard,
   RefreshResponse,
+  ScoreResponse,
+  ScreenerResult,
+  ValuationResponse,
   WhatChangedItem,
 } from "./types";
 
@@ -49,6 +56,16 @@ export const api = {
       `/market/indicators/${code}/history?limit=${limit}`,
     ),
   assets: (query = "") => get<AssetList>(`/assets${query}`),
+  asset: (ticker: string) => get<AssetRow>(`/assets/${ticker}`),
+  companyOverview: (t: string) => get<CompanyOverview>(`/companies/${t}/overview`),
+  companyFundamentals: (t: string) => get<FundamentalsResponse>(`/companies/${t}/fundamentals`),
+  companyValuation: (t: string) => get<ValuationResponse>(`/companies/${t}/valuation`),
+  companyScore: (t: string) => get<ScoreResponse>(`/companies/${t}/score`),
+  screener: (criteria: string, sort = "fundamental_score", order = "desc") =>
+    get<ScreenerResult>(
+      `/screener?criteria=${encodeURIComponent(criteria)}&sort=${sort}&order=${order}`,
+    ),
+  compare: (a: string, b: string) => get<CompareResponse>(`/compare?a=${a}&b=${b}`),
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
 };

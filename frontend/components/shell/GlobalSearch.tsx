@@ -104,7 +104,7 @@ export function GlobalSearch() {
               ))}
             </div>
             <p className="border-t border-border-subtle px-4 py-2 text-[10px] text-muted">
-              A página da empresa chega na Fase 2. Por ora, a busca localiza o ativo no universo.
+              Enter abre a análise da empresa.
             </p>
           </div>
         </div>

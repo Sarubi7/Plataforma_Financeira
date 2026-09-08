@@ -34,6 +34,35 @@ export const useIndicatorHistory = (code: string, limit = 260) =>
     staleTime: 5 * STALE,
   });
 
+export const useAssets = (query = "") =>
+  useQuery({ queryKey: ["assets", query], queryFn: () => api.assets(query), staleTime: STALE });
+
+export const useCompanyOverview = (t: string) =>
+  useQuery({ queryKey: ["company-overview", t], queryFn: () => api.companyOverview(t) });
+
+export const useCompanyFundamentals = (t: string) =>
+  useQuery({ queryKey: ["company-fundamentals", t], queryFn: () => api.companyFundamentals(t) });
+
+export const useCompanyValuation = (t: string) =>
+  useQuery({ queryKey: ["company-valuation", t], queryFn: () => api.companyValuation(t) });
+
+export const useCompanyScore = (t: string) =>
+  useQuery({ queryKey: ["company-score", t], queryFn: () => api.companyScore(t), retry: false });
+
+export const useScreener = (criteria: string, sort: string, order: string) =>
+  useQuery({
+    queryKey: ["screener", criteria, sort, order],
+    queryFn: () => api.screener(criteria, sort, order),
+    staleTime: STALE,
+  });
+
+export const useCompare = (a: string, b: string) =>
+  useQuery({
+    queryKey: ["compare", a, b],
+    queryFn: () => api.compare(a, b),
+    enabled: Boolean(a && b),
+  });
+
 export function useRefresh() {
   const qc = useQueryClient();
   return useMutation({

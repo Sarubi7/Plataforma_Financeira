@@ -75,3 +75,34 @@ export function changeTone(v: number | null | undefined): "pos" | "neg" | "flat"
   if (v == null || Number.isNaN(v) || Math.abs(v) < 0.005) return "flat";
   return v > 0 ? "pos" : "neg";
 }
+
+/** Formata uma métrica fundamentalista conforme a unidade da API. */
+export function fmtMetric(
+  v: number | null | undefined,
+  unit: "pct" | "ratio" | "x" | "currency" | "shares" | "price" | string,
+): string {
+  if (v == null || Number.isNaN(v)) return "—";
+  switch (unit) {
+    case "pct":
+      return `${dec2.format(v * 100)}%`;
+    case "x":
+      return `${dec2.format(v)}×`;
+    case "ratio":
+      return dec2.format(v);
+    case "price":
+      return fmtPrice(v);
+    case "currency":
+      return `R$ ${fmtCompact(v)}`;
+    case "shares":
+      return fmtCompact(v);
+    default:
+      return dec2.format(v);
+  }
+}
+
+export function scoreTone(v: number | null | undefined): "pos" | "warn" | "neg" | "flat" {
+  if (v == null) return "flat";
+  if (v >= 65) return "pos";
+  if (v >= 45) return "warn";
+  return "neg";
+}
