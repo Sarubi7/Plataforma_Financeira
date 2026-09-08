@@ -1,0 +1,20 @@
+# Normaliza fim de linha: LF no repositório para código e texto.
+* text=auto eol=lf
+
+*.py    text eol=lf
+*.md    text eol=lf
+*.toml  text eol=lf
+*.txt   text eol=lf
+*.ini   text eol=lf
+*.mako  text eol=lf
+*.json  text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.ts    text eol=lf
+*.tsx   text eol=lf
+*.css   text eol=lf
+*.html  text eol=lf
+
+*.png   binary
+*.jpg   binary
+*.ico   binary
