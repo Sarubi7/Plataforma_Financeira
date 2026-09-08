@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     provider_yahoo_enabled: bool = True
     provider_fundamentus_enabled: bool = True
     provider_cvm_enabled: bool = True
+    provider_brapi_enabled: bool = True
+    #: token gratuito de brapi.dev (opcional). Sem ele, o BrapiProvider não é registrado.
+    brapi_token: str = ""
 
     cors_origins: str = "http://localhost:3000"
 

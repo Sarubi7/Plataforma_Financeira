@@ -97,8 +97,16 @@ def get_registry() -> ProviderRegistry:
 
         reg.register(YahooFinanceProvider(), primary=True)
 
-    # Providers das próximas fases:
-    # if settings.provider_fundamentus_enabled: reg.register(FundamentusProvider())
+    if settings.provider_brapi_enabled and settings.brapi_token:
+        from app.providers.brapi import BrapiProvider
+
+        reg.register(BrapiProvider())  # fallback de preço (não primário)
+
+    if settings.provider_fundamentus_enabled:
+        from app.providers.fundamentus import FundamentusProvider
+
+        reg.register(FundamentusProvider(), primary=True)
+
     # if settings.provider_cvm_enabled: reg.register(CVMProvider())
 
     _registry = reg

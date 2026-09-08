@@ -13,6 +13,7 @@ os.environ.setdefault("PIF_HTTP_RETRY_BACKOFF_SECONDS", "0")
 # exercitam ligam explicitamente e mockam a fonte.
 os.environ.setdefault("PIF_PROVIDER_YAHOO_ENABLED", "false")
 os.environ.setdefault("PIF_PROVIDER_IBGE_ENABLED", "false")
+os.environ.setdefault("PIF_PROVIDER_FUNDAMENTUS_ENABLED", "false")
 
 from collections.abc import Iterator  # noqa: E402
 

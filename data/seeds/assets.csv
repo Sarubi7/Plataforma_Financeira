@@ -23,11 +23,11 @@ ITSA4,ITSA4.SA,Itaúsa PN,STOCK,1,Serviços Financeiros,Holding financeira
 BBSE3,BBSE3.SA,BB Seguridade ON,STOCK,1,Serviços Financeiros,Seguros
 PSSA3,PSSA3.SA,Porto Seguro ON,STOCK,2,Serviços Financeiros,Seguros
 CXSE3,CXSE3.SA,Caixa Seguridade ON,STOCK,2,Serviços Financeiros,Seguros
-ELET3,ELET3.SA,Eletrobras ON,STOCK,1,Energia Elétrica,Geração e transmissão
-ELET6,ELET6.SA,Eletrobras PNB,STOCK,1,Energia Elétrica,Geração e transmissão
+AXIA3,AXIA3.SA,Axia ON (ex-Eletrobras),STOCK,1,Energia Elétrica,Geração e transmissão
+AXIA6,AXIA6.SA,Axia PNB (ex-Eletrobras),STOCK,1,Energia Elétrica,Geração e transmissão
 EQTL3,EQTL3.SA,Equatorial ON,STOCK,1,Energia Elétrica,Distribuição
 CMIG4,CMIG4.SA,Cemig PN,STOCK,1,Energia Elétrica,Integrada
-CPLE6,CPLE6.SA,Copel PNB,STOCK,1,Energia Elétrica,Integrada
+CPLE3,CPLE3.SA,Copel ON,STOCK,1,Energia Elétrica,Integrada
 ENGI11,ENGI11.SA,Energisa UNT,UNIT,1,Energia Elétrica,Distribuição
 ENEV3,ENEV3.SA,Eneva ON,STOCK,1,Energia Elétrica,Geração
 EGIE3,EGIE3.SA,Engie Brasil ON,STOCK,1,Energia Elétrica,Geração
@@ -40,9 +40,7 @@ CSMG3,CSMG3.SA,Copasa ON,STOCK,2,Saneamento,Água e esgoto
 VIVT3,VIVT3.SA,Telefônica Brasil ON,STOCK,1,Telecomunicações,Telefonia
 TIMS3,TIMS3.SA,TIM ON,STOCK,1,Telecomunicações,Telefonia
 ABEV3,ABEV3.SA,Ambev ON,STOCK,1,Consumo não Cíclico,Bebidas
-JBSS3,JBSS3.SA,JBS ON,STOCK,1,Agronegócio,Proteína animal
-MRFG3,MRFG3.SA,Marfrig ON,STOCK,2,Agronegócio,Proteína animal
-BRFS3,BRFS3.SA,BRF ON,STOCK,1,Agronegócio,Alimentos processados
+MBRF3,MBRF3.SA,MBRF ON (Marfrig + BRF),STOCK,1,Agronegócio,Alimentos e proteína
 BEEF3,BEEF3.SA,Minerva ON,STOCK,2,Agronegócio,Proteína animal
 SLCE3,SLCE3.SA,SLC Agrícola ON,STOCK,2,Agronegócio,Produção agrícola
 SMTO3,SMTO3.SA,São Martinho ON,STOCK,2,Agronegócio,Açúcar e etanol
@@ -68,10 +66,10 @@ RDOR3,RDOR3.SA,Rede D'Or ON,STOCK,1,Saúde,Hospitais
 FLRY3,FLRY3.SA,Fleury ON,STOCK,2,Saúde,Diagnósticos
 HYPE3,HYPE3.SA,Hypera ON,STOCK,1,Saúde,Farmacêutica
 WEGE3,WEGE3.SA,WEG ON,STOCK,1,Bens Industriais,Motores e automação
-EMBR3,EMBR3.SA,Embraer ON,STOCK,1,Bens Industriais,Material aeronáutico
+EMBJ3,EMBJ3.SA,Embraer ON (ex-EMBR3),STOCK,1,Bens Industriais,Material aeronáutico
 POMO4,POMO4.SA,Marcopolo PN,STOCK,2,Bens Industriais,Material de transporte
 RAIL3,RAIL3.SA,Rumo ON,STOCK,1,Transporte e Logística,Ferrovia
-CCRO3,CCRO3.SA,CCR ON,STOCK,1,Transporte e Logística,Concessões rodoviárias
+MOTV3,MOTV3.SA,Motiva ON (ex-CCR),STOCK,1,Transporte e Logística,Concessões rodoviárias
 ECOR3,ECOR3.SA,EcoRodovias ON,STOCK,3,Transporte e Logística,Concessões rodoviárias
 AZUL4,AZUL4.SA,Azul PN,STOCK,3,Transporte e Logística,Aérea
 GOLL4,GOLL4.SA,Gol PN,STOCK,3,Transporte e Logística,Aérea

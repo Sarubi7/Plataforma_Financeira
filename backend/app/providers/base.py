@@ -106,6 +106,40 @@ class AssetInfo:
 
 
 @dataclass(frozen=True, slots=True)
+class FundamentalDetail:
+    """Ficha detalhada de uma empresa vinda de fonte externa (Fundamentus
+    detalhes.php). Inclui indicadores prontos E os agregados financeiros
+    (12m e trimestre) que permitem cálculo próprio provisório."""
+
+    symbol: str
+    source_key: str
+    fetched_at: datetime
+    ref_date: date | None = None
+    company_name: str | None = None
+    sector: str | None = None
+    subsector: str | None = None
+
+    market_cap: float | None = None
+    enterprise_value: float | None = None
+    shares_outstanding: float | None = None
+
+    indicators: dict[str, float | None] = field(default_factory=dict)
+
+    # agregados financeiros (moeda cheia)
+    revenue_ttm: float | None = None
+    revenue_q: float | None = None
+    ebit_ttm: float | None = None
+    ebit_q: float | None = None
+    net_income_ttm: float | None = None
+    net_income_q: float | None = None
+    total_assets: float | None = None
+    equity: float | None = None
+    gross_debt: float | None = None
+    cash: float | None = None
+    net_debt: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class FundamentalSnapshot:
     """Indicadores fundamentalistas já calculados por uma fonte externa
     (ex.: Fundamentus). Usados para bootstrap/cross-check/FII — nunca
