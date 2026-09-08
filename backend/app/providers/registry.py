@@ -57,7 +57,9 @@ class ProviderRegistry:
         return self.chain("market")  # type: ignore[return-value]
 
     def fundamental_chain(self) -> list[FundamentalDataProvider]:
-        return self.chain("fundamental")  # type: ignore[return-value]
+        return [
+            p for p in self.chain("fundamental") if isinstance(p, FundamentalDataProvider)
+        ]
 
     def all(self) -> list[BaseProvider]:
         return list(self._providers.values())
@@ -107,7 +109,12 @@ def get_registry() -> ProviderRegistry:
 
         reg.register(FundamentusProvider(), primary=True)
 
-    # if settings.provider_cvm_enabled: reg.register(CVMProvider())
+    if settings.provider_cvm_enabled:
+        from app.providers.cvm import CVMProvider
+
+        # CVM alimenta o FundamentalDataEngine (cálculo próprio); a preferência
+        # "internal_calc > fundamentus" é aplicada em load_fundamentals.
+        reg.register(CVMProvider())
 
     _registry = reg
     return reg

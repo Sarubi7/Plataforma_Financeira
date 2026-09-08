@@ -148,6 +148,31 @@ class CompareOut(BaseModel):
     rows: list[CompareCellOut]
 
 
+class FinancialPeriodOut(BaseModel):
+    fiscal_year: int
+    fiscal_period: str
+    period_end: date
+    is_consolidated: bool
+    revenue: float | None = None
+    gross_profit: float | None = None
+    ebit: float | None = None
+    ebitda: float | None = None
+    net_income: float | None = None
+    equity: float | None = None
+    gross_debt: float | None = None
+    net_debt: float | None = None
+    total_assets: float | None = None
+
+
+class FinancialHistoryOut(BaseModel):
+    ticker: str
+    name: str
+    source: SourceRef
+    methodology_version: str | None
+    periods: list[FinancialPeriodOut]
+    note: str | None = None
+
+
 class AssetListOut(BaseModel):
     total: int
     count: int

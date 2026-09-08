@@ -3,6 +3,7 @@
 from app.models.asset import Asset
 from app.models.company import Company
 from app.models.data_source import DataSource
+from app.models.fundamental_period import FundamentalPeriod
 from app.models.fundamentals import FUNDAMENTAL_METRICS, CompanyFundamentals
 from app.models.logs import DataQualityIssue, DataUpdateLog
 from app.models.market import MarketIndicator, MarketIndicatorHistory
@@ -18,6 +19,7 @@ __all__ = [
     "DataQualityIssue",
     "DataSource",
     "DataUpdateLog",
+    "FundamentalPeriod",
     "MarketIndicator",
     "MarketIndicatorHistory",
 ]

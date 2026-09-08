@@ -119,6 +119,24 @@ def cmd_refresh_fundamentals(args: argparse.Namespace) -> int:
     return 0 if r.status != "FAILED" else 1
 
 
+def cmd_refresh_cvm(args: argparse.Namespace) -> int:
+    from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_cvm_fundamentals(db, _tickers(args), triggered_by="USER")
+    print(
+        f"Empresas: {r.companies}  resolvidas: {r.resolved}  calculadas: {r.computed}  "
+        f"cross-check flags: {r.crosscheck_flags}  status: {r.status}"
+    )
+    if r.unresolved:
+        print(f"CD_CVM não resolvido: {r.unresolved}")
+    if r.no_data:
+        print(f"Sem DFP utilizável: {r.no_data}")
+    return 0 if r.status != "FAILED" else 1
+
+
 def cmd_refresh_asset_info(args: argparse.Namespace) -> int:
     from app.ingestion.prices import refresh_asset_info
 
@@ -169,6 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     p_fund = sub.add_parser("refresh-fundamentals")
     p_fund.add_argument("--tickers", help="Lista separada por vírgula")
     p_fund.add_argument("--no-detail", action="store_true", help="Só resultado.php (rápido)")
+    p_cvm = sub.add_parser("refresh-cvm")
+    p_cvm.add_argument("--tickers", help="Lista separada por vírgula")
     sub.add_parser("refresh-all")
     sub.add_parser("run-scheduler")
 
@@ -182,6 +202,7 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-prices": cmd_refresh_prices,
         "refresh-asset-info": cmd_refresh_asset_info,
         "refresh-fundamentals": cmd_refresh_fundamentals,
+        "refresh-cvm": cmd_refresh_cvm,
         "refresh-all": cmd_refresh_all,
         "run-scheduler": cmd_run_scheduler,
     }

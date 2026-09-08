@@ -9,9 +9,11 @@ from sqlalchemy.orm import Session, selectinload
 from app.config import METHODOLOGY_VERSION
 from app.database import get_db
 from app.engines.scoring import score_band
-from app.models import Asset, AssetPriceLatest, CompanyFundamentals
+from app.models import Asset, AssetPriceLatest, CompanyFundamentals, FundamentalPeriod
 from app.schemas.assets import (
     CompanyOverviewOut,
+    FinancialHistoryOut,
+    FinancialPeriodOut,
     FundamentalsOut,
     MetricGroupOut,
     MetricValueOut,
@@ -145,6 +147,50 @@ def company_valuation(ticker: str, db: Session = Depends(get_db)) -> ValuationOu
         multiples=multiples,
         note="Série histórica de múltiplos e comparação com a média própria chegam com o "
         "parser da CVM (Fase 2.4).",
+    )
+
+
+@router.get("/{ticker}/history", response_model=FinancialHistoryOut)
+def company_history(ticker: str, db: Session = Depends(get_db)) -> FinancialHistoryOut:
+    asset = _resolve(db, ticker)
+    if asset.company_id is None:
+        raise HTTPException(404, "Empresa sem histórico financeiro (CVM) ainda.")
+    periods = list(
+        db.scalars(
+            select(FundamentalPeriod)
+            .where(
+                FundamentalPeriod.company_id == asset.company_id,
+                FundamentalPeriod.period_type == "ANNUAL",
+            )
+            .order_by(FundamentalPeriod.fiscal_year)
+        )
+    )
+    if not periods:
+        raise HTTPException(404, "Histórico financeiro da CVM ainda não processado.")
+    return FinancialHistoryOut(
+        ticker=asset.ticker,
+        name=asset.name,
+        source=source_ref("cvm"),
+        methodology_version=periods[-1].methodology_version,
+        periods=[
+            FinancialPeriodOut(
+                fiscal_year=p.fiscal_year,
+                fiscal_period=p.fiscal_period,
+                period_end=p.period_end,
+                is_consolidated=p.is_consolidated,
+                revenue=p.revenue,
+                gross_profit=p.gross_profit,
+                ebit=p.ebit,
+                ebitda=p.ebitda,
+                net_income=p.net_income,
+                equity=p.equity,
+                gross_debt=p.gross_debt,
+                net_debt=p.net_debt,
+                total_assets=p.total_assets,
+            )
+            for p in periods
+        ],
+        note="Demonstrações consolidadas anuais (DFP) da CVM. Valores em reais.",
     )
 
 
