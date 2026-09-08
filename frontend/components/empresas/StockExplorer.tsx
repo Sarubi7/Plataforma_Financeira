@@ -185,8 +185,8 @@ export function StockExplorer() {
         )}
       </Card>
       <p className="text-[10px] text-muted">
-        Fundamentos: Fundamentus (metodologia da fonte). Preços: Yahoo Finance. &quot;—&quot; =
-        dado não disponível.
+        Fundamentos: cálculo próprio a partir da CVM (Camada 1) ou Fundamentus. Preços: Yahoo
+        Finance. &quot;—&quot; = dado não disponível.
       </p>
     </div>
   );

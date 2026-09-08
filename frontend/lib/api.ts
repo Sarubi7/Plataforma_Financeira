@@ -4,6 +4,7 @@ import type {
   CompanyOverview,
   CompareResponse,
   DataStatusRow,
+  FinancialHistory,
   FundamentalsResponse,
   MarketBoard,
   MarketMap,
@@ -61,6 +62,7 @@ export const api = {
   companyFundamentals: (t: string) => get<FundamentalsResponse>(`/companies/${t}/fundamentals`),
   companyValuation: (t: string) => get<ValuationResponse>(`/companies/${t}/valuation`),
   companyScore: (t: string) => get<ScoreResponse>(`/companies/${t}/score`),
+  companyHistory: (t: string) => get<FinancialHistory>(`/companies/${t}/history`),
   screener: (criteria: string, sort = "fundamental_score", order = "desc") =>
     get<ScreenerResult>(
       `/screener?criteria=${encodeURIComponent(criteria)}&sort=${sort}&order=${order}`,

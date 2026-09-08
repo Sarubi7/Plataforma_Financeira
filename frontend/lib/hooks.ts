@@ -49,6 +49,9 @@ export const useCompanyValuation = (t: string) =>
 export const useCompanyScore = (t: string) =>
   useQuery({ queryKey: ["company-score", t], queryFn: () => api.companyScore(t), retry: false });
 
+export const useCompanyHistory = (t: string) =>
+  useQuery({ queryKey: ["company-history", t], queryFn: () => api.companyHistory(t), retry: false });
+
 export const useScreener = (criteria: string, sort: string, order: string) =>
   useQuery({
     queryKey: ["screener", criteria, sort, order],

@@ -15,8 +15,15 @@ import type { MetricGroup, MetricValue } from "@/lib/types";
 import { Card } from "@/components/ui/primitives";
 import { DataStatusBadge } from "@/components/ui/DataStatusBadge";
 import { ErrorState, LoadingCard } from "@/components/ui/states";
+import { FinancialHistoryChart } from "./FinancialHistoryChart";
 import { ScorePanel } from "./ScorePanel";
 import { SnapshotBands } from "./SnapshotBands";
+
+function sourceLabel(key: string | undefined): string {
+  if (key === "internal_calc") return "Cálculo próprio · CVM (dados oficiais)";
+  if (key === "fundamentus") return "Fundamentus (metodologia da fonte)";
+  return key ?? "—";
+}
 
 const TABS = ["Visão Geral", "Fundamentos", "Valuation", "Técnico"] as const;
 type Tab = (typeof TABS)[number];
@@ -110,7 +117,7 @@ export function CompanyPage({ ticker }: { ticker: string }) {
         <Card className="p-3">
           <p className="text-[11px] text-muted">Fundamentos</p>
           <p className="text-[13px]">
-            {o.fundamentals_source?.name ?? "—"}
+            {sourceLabel(o.fundamentals_source?.key)}
             <span className="text-muted"> · {o.fundamentals_as_of ?? "s/ data"}</span>
           </p>
         </Card>
@@ -168,6 +175,7 @@ export function CompanyPage({ ticker }: { ticker: string }) {
             </Card>
           ) : (
             <>
+              <FinancialHistoryChart ticker={ticker} />
               {fund.data.note && (
                 <p className="rounded-md border border-border-subtle bg-surface-2/40 p-3 text-[12px] text-secondary">
                   {fund.data.note}
@@ -177,8 +185,8 @@ export function CompanyPage({ ticker }: { ticker: string }) {
                 <MetricGroupCard key={g.title} g={g} />
               ))}
               <p className="text-[10px] text-muted">
-                Fonte: {fund.data.source.name} · {fund.data.as_of ?? "s/ data"} · confiança{" "}
-                {fund.data.confidence}
+                Fonte: {sourceLabel(fund.data.source.key)} · {fund.data.as_of ?? "s/ data"} ·
+                confiança {fund.data.confidence}
               </p>
             </>
           )}

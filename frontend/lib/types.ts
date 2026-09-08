@@ -243,6 +243,31 @@ export interface CompareResponse {
   rows: CompareCell[];
 }
 
+export interface FinancialPeriod {
+  fiscal_year: number;
+  fiscal_period: string;
+  period_end: string;
+  is_consolidated: boolean;
+  revenue: number | null;
+  gross_profit: number | null;
+  ebit: number | null;
+  ebitda: number | null;
+  net_income: number | null;
+  equity: number | null;
+  gross_debt: number | null;
+  net_debt: number | null;
+  total_assets: number | null;
+}
+
+export interface FinancialHistory {
+  ticker: string;
+  name: string;
+  source: SourceRef;
+  methodology_version: string | null;
+  periods: FinancialPeriod[];
+  note: string | null;
+}
+
 export interface DataStatusRow {
   source_key: string;
   entity: string;
