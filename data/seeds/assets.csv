@@ -74,7 +74,7 @@ ECOR3,ECOR3.SA,EcoRodovias ON,STOCK,3,Transporte e Logística,Concessões rodovi
 AZUL4,AZUL4.SA,Azul PN,STOCK,3,Transporte e Logística,Aérea
 GOLL4,GOLL4.SA,Gol PN,STOCK,3,Transporte e Logística,Aérea
 STBP3,STBP3.SA,Santos Brasil ON,STOCK,2,Transporte e Logística,Portos
-STOC3,STOC3.SA,IMC ON,STOCK,3,Consumo Cíclico,Alimentação
+MEAL3,MEAL3.SA,IMC ON (ex-STOC3),STOCK,3,Consumo Cíclico,Alimentação
 NTCO3,NTCO3.SA,Grupo Natura ON,STOCK,2,Consumo não Cíclico,Higiene e beleza
 GMAT3,GMAT3.SA,Grupo Mateus ON,STOCK,2,Consumo não Cíclico,Varejo alimentar
 ALOS3,ALOS3.SA,Allos ON,STOCK,2,Consumo Cíclico,Shopping centers

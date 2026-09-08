@@ -99,6 +99,26 @@ def cmd_refresh_prices(args: argparse.Namespace) -> int:
     return 0 if r.status != "FAILED" else 1
 
 
+def cmd_refresh_fundamentals(args: argparse.Namespace) -> int:
+    from app.ingestion.fundamentals import refresh_fundamentals
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_fundamentals(
+            db, _tickers(args), triggered_by="USER", with_detail=not args.no_detail
+        )
+    print(
+        f"Ativos: {r.assets}  atualizados: {r.updated}  (via detalhes: {r.from_detail})  "
+        f"sem dado: {len(r.missing)}  status: {r.status}"
+    )
+    if r.missing:
+        print(f"Sem dado: {r.missing}")
+    if r.failed:
+        print(f"Falhas: {r.failed}")
+    return 0 if r.status != "FAILED" else 1
+
+
 def cmd_refresh_asset_info(args: argparse.Namespace) -> int:
     from app.ingestion.prices import refresh_asset_info
 
@@ -146,6 +166,9 @@ def main(argv: list[str] | None = None) -> int:
     p_prices.add_argument("--tickers", help="Lista separada por vírgula")
     p_info = sub.add_parser("refresh-asset-info")
     p_info.add_argument("--tickers", help="Lista separada por vírgula")
+    p_fund = sub.add_parser("refresh-fundamentals")
+    p_fund.add_argument("--tickers", help="Lista separada por vírgula")
+    p_fund.add_argument("--no-detail", action="store_true", help="Só resultado.php (rápido)")
     sub.add_parser("refresh-all")
     sub.add_parser("run-scheduler")
 
@@ -158,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-macro": cmd_refresh_macro,
         "refresh-prices": cmd_refresh_prices,
         "refresh-asset-info": cmd_refresh_asset_info,
+        "refresh-fundamentals": cmd_refresh_fundamentals,
         "refresh-all": cmd_refresh_all,
         "run-scheduler": cmd_run_scheduler,
     }

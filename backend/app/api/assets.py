@@ -1,4 +1,4 @@
-"""Endpoints do universo de ativos."""
+"""Endpoints do universo de ativos (lista + detalhe rápido)."""
 
 from __future__ import annotations
 
@@ -7,17 +7,22 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Asset, AssetPriceLatest, DataSource
+from app.models import Asset, AssetPriceLatest, CompanyFundamentals, DataSource
 from app.schemas.assets import AssetListOut, AssetRowOut
 from app.schemas.envelope import SourceRef
 from app.services.assets import asset_sector
+from app.services.fundamentals import load_fundamentals
 
 router = APIRouter(prefix="/assets", tags=["assets"])
 
-_SORTABLE = {"ticker", "price", "change_pct", "volume", "market_cap", "universe_tier"}
+_SORTABLE = {
+    "ticker", "price", "change_pct", "volume", "market_cap", "universe_tier",
+    "pl", "pvp", "ev_ebitda", "dividend_yield", "roe", "roic", "net_margin",
+    "net_debt_ebitda", "revenue_cagr_5y", "fundamental_score",
+}
 
 
-def _source_map(db: Session) -> dict[int, SourceRef]:
+def source_map(db: Session) -> dict[int, SourceRef]:
     return {
         s.id: SourceRef(
             name=s.name, key=s.key, official=s.official, url=s.base_url, terms_url=s.terms_url
@@ -26,12 +31,13 @@ def _source_map(db: Session) -> dict[int, SourceRef]:
     }
 
 
-def _row(
-    asset: Asset, latest: AssetPriceLatest | None, sources: dict[int, SourceRef]
+def build_row(
+    asset: Asset,
+    latest: AssetPriceLatest | None,
+    fund: CompanyFundamentals | None,
+    sources: dict[int, SourceRef],
 ) -> AssetRowOut:
-    src = None
-    if latest and latest.source_id:
-        src = sources.get(latest.source_id)
+    price_src = sources.get(latest.source_id) if latest and latest.source_id else None
     return AssetRowOut(
         ticker=asset.ticker,
         name=asset.name,
@@ -41,14 +47,39 @@ def _row(
         price=latest.price if latest else None,
         change_pct=latest.change_pct if latest else None,
         volume=latest.volume if latest else None,
-        market_cap=latest.market_cap if latest else None,
+        market_cap=(latest.market_cap if latest else None)
+        or (fund.market_cap if fund else None),
         week52_high=latest.week52_high if latest else None,
         week52_low=latest.week52_low if latest else None,
         ref_date=latest.ref_date if latest else None,
         fetched_at=latest.fetched_at if latest else None,
-        source=src,
+        source=price_src,
         stale=latest.stale if latest else False,
+        pl=fund.pl if fund else None,
+        pvp=fund.pvp if fund else None,
+        ev_ebitda=fund.ev_ebitda if fund else None,
+        dividend_yield=fund.dividend_yield if fund else None,
+        roe=fund.roe if fund else None,
+        roic=fund.roic if fund else None,
+        net_margin=fund.net_margin if fund else None,
+        net_debt_ebitda=fund.net_debt_ebitda if fund else None,
+        revenue_cagr_5y=fund.revenue_cagr_5y if fund else None,
+        fundamental_score=fund.fundamental_score if fund else None,
+        fundamentals_source=fund.source_key if fund else None,
+        fundamentals_as_of=fund.ref_date if fund else None,
     )
+
+
+def all_rows(db: Session) -> list[AssetRowOut]:
+    assets = list(
+        db.scalars(
+            select(Asset).options(selectinload(Asset.company)).where(Asset.is_active.is_(True))
+        )
+    )
+    latest = {r.asset_id: r for r in db.scalars(select(AssetPriceLatest))}
+    fund = load_fundamentals(db, [a.id for a in assets])
+    sources = source_map(db)
+    return [build_row(a, latest.get(a.id), fund.get(a.id), sources) for a in assets]
 
 
 @router.get("", response_model=AssetListOut)
@@ -63,13 +94,7 @@ def list_assets(
     limit: int = Query(300, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ) -> AssetListOut:
-    assets = list(
-        db.scalars(select(Asset).options(selectinload(Asset.company)).where(Asset.is_active.is_(True)))
-    )
-    latest = {r.asset_id: r for r in db.scalars(select(AssetPriceLatest))}
-    sources = _source_map(db)
-
-    rows = [_row(a, latest.get(a.id), sources) for a in assets]
+    rows = all_rows(db)
 
     if q:
         needle = q.lower()
@@ -102,4 +127,5 @@ def get_asset(ticker: str, db: Session = Depends(get_db)) -> AssetRowOut:
     if asset is None:
         raise HTTPException(404, f"Ativo {ticker!r} não encontrado.")
     latest = db.get(AssetPriceLatest, asset.id)
-    return _row(asset, latest, _source_map(db))
+    fund = load_fundamentals(db, [asset.id]).get(asset.id)
+    return build_row(asset, latest, fund, source_map(db))
