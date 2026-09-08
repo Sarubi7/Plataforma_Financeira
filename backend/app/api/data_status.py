@@ -37,6 +37,9 @@ class RefreshResponse(BaseModel):
     index_ok: list[str]
     index_failed: dict[str, str]
     index_skipped: dict[str, str]
+    price_assets: int
+    price_quotes_updated: int
+    price_failed: list[str]
     rows: int
 
 
@@ -96,5 +99,8 @@ async def refresh(db: Session = Depends(get_db)) -> RefreshResponse:
         index_ok=summary.index_ok,
         index_failed=summary.index_failed,
         index_skipped=summary.index_skipped,
+        price_assets=summary.price_assets,
+        price_quotes_updated=summary.price_quotes_updated,
+        price_failed=summary.price_failed,
         rows=summary.rows,
     )

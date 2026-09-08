@@ -59,6 +59,19 @@ def _to_date(value) -> date:
     return datetime.fromisoformat(str(value)[:10]).date()
 
 
+def _fi_get(fast_info, *keys):
+    """Acesso seguro ao FastInfo do yfinance — `__getitem__` levanta KeyError
+    para chaves ausentes e nem sempre há `.get`."""
+    for key in keys:
+        try:
+            value = fast_info[key]
+        except Exception:  # noqa: BLE001 — FastInfo lança tipos variados
+            continue
+        if value is not None:
+            return value
+    return None
+
+
 class YahooFinanceProvider(MarketDataProvider):
     key = "yahoo_finance"
     name = "Yahoo Finance"
@@ -77,20 +90,19 @@ class YahooFinanceProvider(MarketDataProvider):
     def get_quote(self, symbol: str) -> PriceQuote:
         yf = _import_yf()
         try:
-            ticker = yf.Ticker(symbol)
-            fi = ticker.fast_info
-            price = fi.get("last_price") or fi.get("lastPrice")
-            prev = fi.get("previous_close") or fi.get("previousClose")
+            fi = yf.Ticker(symbol).fast_info
         except Exception as exc:  # noqa: BLE001 — yfinance levanta tipos variados
             raise ProviderUnavailable(f"Yahoo quote {symbol}: {exc}") from exc
 
+        price = _opt_float(_fi_get(fi, "last_price", "lastPrice"))
+        prev = _opt_float(_fi_get(fi, "previous_close", "previousClose"))
         if price is None:
             raise DataNotFound(f"Yahoo sem cotação para {symbol}")
 
         change_abs = change_pct = None
         if prev:
-            change_abs = float(price) - float(prev)
-            change_pct = (float(price) / float(prev) - 1) * 100
+            change_abs = price - prev
+            change_pct = (price / prev - 1) * 100
 
         # data de referência: última barra diária
         try:
@@ -100,16 +112,16 @@ class YahooFinanceProvider(MarketDataProvider):
 
         return PriceQuote(
             symbol=symbol,
-            price=float(price),
+            price=price,
             change_abs=change_abs,
             change_pct=change_pct,
             ref_date=ref,
-            day_high=_opt_float(fi.get("day_high") or fi.get("dayHigh")),
-            day_low=_opt_float(fi.get("day_low") or fi.get("dayLow")),
-            volume=_opt_float(fi.get("last_volume") or fi.get("lastVolume")),
-            week52_high=_opt_float(fi.get("year_high") or fi.get("yearHigh")),
-            week52_low=_opt_float(fi.get("year_low") or fi.get("yearLow")),
-            currency=(fi.get("currency") or "BRL"),
+            day_high=_opt_float(_fi_get(fi, "day_high", "dayHigh")),
+            day_low=_opt_float(_fi_get(fi, "day_low", "dayLow")),
+            volume=_opt_float(_fi_get(fi, "last_volume", "lastVolume")),
+            week52_high=_opt_float(_fi_get(fi, "year_high", "yearHigh")),
+            week52_low=_opt_float(_fi_get(fi, "year_low", "yearLow")),
+            currency=(_fi_get(fi, "currency") or "BRL"),
             source_key=self.key,
             fetched_at=utcnow(),
         )
@@ -159,6 +171,71 @@ class YahooFinanceProvider(MarketDataProvider):
             symbol=symbol, bars=bars, source_key=self.key, fetched_at=utcnow(), adjusted=True
         )
 
+    # -- history em lote (para ingestão do universo) ------------------
+    def get_history_batch(
+        self,
+        symbols: list[str],
+        start: date | None = None,
+        end: date | None = None,
+        _period: str | None = None,
+    ) -> dict[str, PriceHistory]:
+        """Uma requisição para vários símbolos (yf.download). Símbolos sem dado
+        simplesmente não aparecem no dicionário de retorno."""
+        yf = _import_yf()
+        if not symbols:
+            return {}
+        period = _period or ("max" if start is None else None)
+        try:
+            df = yf.download(
+                tickers=symbols,
+                start=start.isoformat() if start else None,
+                end=end.isoformat() if end else None,
+                period=period,
+                interval="1d",
+                auto_adjust=False,
+                actions=False,
+                group_by="ticker",
+                threads=True,
+                progress=False,
+            )
+        except Exception as exc:  # noqa: BLE001
+            raise ProviderUnavailable(f"Yahoo download batch: {exc}") from exc
+
+        if df is None or df.empty:
+            return {}
+
+        fetched = utcnow()
+        multi = hasattr(df.columns, "levels") and df.columns.nlevels > 1
+        out: dict[str, PriceHistory] = {}
+        for sym in symbols:
+            try:
+                sub = df[sym] if multi else df
+            except KeyError:
+                continue
+            sub = sub.dropna(how="all")
+            if sub.empty:
+                continue
+            has_adj = "Adj Close" in sub.columns
+            bars = [
+                OHLCVBar(
+                    bar_date=_to_date(idx),
+                    open=_opt_float(row.get("Open")),
+                    high=_opt_float(row.get("High")),
+                    low=_opt_float(row.get("Low")),
+                    close=_opt_float(row.get("Close")),
+                    adj_close=_opt_float(row.get("Adj Close") if has_adj else row.get("Close")),
+                    volume=_opt_float(row.get("Volume")),
+                )
+                for idx, row in sub.iterrows()
+            ]
+            bars = [b for b in bars if b.close is not None]
+            if bars:
+                bars.sort(key=lambda b: b.bar_date)
+                out[sym] = PriceHistory(
+                    symbol=sym, bars=bars, source_key=self.key, fetched_at=fetched, adjusted=True
+                )
+        return out
+
     # -- asset info ----------------------------------------------------
     def get_asset_info(self, symbol: str) -> AssetInfo:
         yf = _import_yf()
@@ -168,11 +245,11 @@ class YahooFinanceProvider(MarketDataProvider):
             raise ProviderUnavailable(f"Yahoo info {symbol}: {exc}") from exc
         return AssetInfo(
             symbol=symbol,
-            currency=(fi.get("currency") or "BRL"),
-            market_cap=_opt_float(fi.get("market_cap") or fi.get("marketCap")),
-            shares_outstanding=_opt_float(fi.get("shares")),
-            week52_high=_opt_float(fi.get("year_high") or fi.get("yearHigh")),
-            week52_low=_opt_float(fi.get("year_low") or fi.get("yearLow")),
+            currency=(_fi_get(fi, "currency") or "BRL"),
+            market_cap=_opt_float(_fi_get(fi, "market_cap", "marketCap")),
+            shares_outstanding=_opt_float(_fi_get(fi, "shares")),
+            week52_high=_opt_float(_fi_get(fi, "year_high", "yearHigh")),
+            week52_low=_opt_float(_fi_get(fi, "year_low", "yearLow")),
             source_key=self.key,
             fetched_at=utcnow(),
         )

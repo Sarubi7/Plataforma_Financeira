@@ -1,0 +1,95 @@
+ticker,yahoo_symbol,name,type,universe_tier,sector,subsector
+PETR4,PETR4.SA,Petrobras PN,STOCK,1,Petróleo e Gás,Petróleo integrado
+PETR3,PETR3.SA,Petrobras ON,STOCK,1,Petróleo e Gás,Petróleo integrado
+PRIO3,PRIO3.SA,PRIO ON,STOCK,1,Petróleo e Gás,Exploração e produção
+VBBR3,VBBR3.SA,Vibra Energia ON,STOCK,1,Petróleo e Gás,Distribuição de combustíveis
+CSAN3,CSAN3.SA,Cosan ON,STOCK,1,Diversificado,Holding
+UGPA3,UGPA3.SA,Ultrapar ON,STOCK,1,Petróleo e Gás,Distribuição de combustíveis
+VALE3,VALE3.SA,Vale ON,STOCK,1,Mineração,Minério de ferro
+CMIN3,CMIN3.SA,CSN Mineração ON,STOCK,2,Mineração,Minério de ferro
+GGBR4,GGBR4.SA,Gerdau PN,STOCK,1,Siderurgia e Metalurgia,Aços longos
+CSNA3,CSNA3.SA,CSN ON,STOCK,1,Siderurgia e Metalurgia,Aços planos
+USIM5,USIM5.SA,Usiminas PNA,STOCK,2,Siderurgia e Metalurgia,Aços planos
+SUZB3,SUZB3.SA,Suzano ON,STOCK,1,Papel e Celulose,Celulose
+KLBN11,KLBN11.SA,Klabin UNT,UNIT,1,Papel e Celulose,Papel e embalagens
+BRKM5,BRKM5.SA,Braskem PNA,STOCK,2,Química,Petroquímica
+ITUB4,ITUB4.SA,Itaú Unibanco PN,STOCK,1,Bancos,Banco múltiplo
+BBDC4,BBDC4.SA,Bradesco PN,STOCK,1,Bancos,Banco múltiplo
+BBAS3,BBAS3.SA,Banco do Brasil ON,STOCK,1,Bancos,Banco múltiplo
+SANB11,SANB11.SA,Santander Brasil UNT,UNIT,1,Bancos,Banco múltiplo
+BPAC11,BPAC11.SA,BTG Pactual UNT,UNIT,1,Bancos,Banco de investimento
+B3SA3,B3SA3.SA,B3 ON,STOCK,1,Serviços Financeiros,Bolsa e balcão
+ITSA4,ITSA4.SA,Itaúsa PN,STOCK,1,Serviços Financeiros,Holding financeira
+BBSE3,BBSE3.SA,BB Seguridade ON,STOCK,1,Serviços Financeiros,Seguros
+PSSA3,PSSA3.SA,Porto Seguro ON,STOCK,2,Serviços Financeiros,Seguros
+CXSE3,CXSE3.SA,Caixa Seguridade ON,STOCK,2,Serviços Financeiros,Seguros
+ELET3,ELET3.SA,Eletrobras ON,STOCK,1,Energia Elétrica,Geração e transmissão
+ELET6,ELET6.SA,Eletrobras PNB,STOCK,1,Energia Elétrica,Geração e transmissão
+EQTL3,EQTL3.SA,Equatorial ON,STOCK,1,Energia Elétrica,Distribuição
+CMIG4,CMIG4.SA,Cemig PN,STOCK,1,Energia Elétrica,Integrada
+CPLE6,CPLE6.SA,Copel PNB,STOCK,1,Energia Elétrica,Integrada
+ENGI11,ENGI11.SA,Energisa UNT,UNIT,1,Energia Elétrica,Distribuição
+ENEV3,ENEV3.SA,Eneva ON,STOCK,1,Energia Elétrica,Geração
+EGIE3,EGIE3.SA,Engie Brasil ON,STOCK,1,Energia Elétrica,Geração
+TAEE11,TAEE11.SA,Taesa UNT,UNIT,1,Energia Elétrica,Transmissão
+CPFE3,CPFE3.SA,CPFL Energia ON,STOCK,1,Energia Elétrica,Distribuição
+AURE3,AURE3.SA,Auren Energia ON,STOCK,2,Energia Elétrica,Geração
+SBSP3,SBSP3.SA,Sabesp ON,STOCK,1,Saneamento,Água e esgoto
+SAPR11,SAPR11.SA,Sanepar UNT,UNIT,2,Saneamento,Água e esgoto
+CSMG3,CSMG3.SA,Copasa ON,STOCK,2,Saneamento,Água e esgoto
+VIVT3,VIVT3.SA,Telefônica Brasil ON,STOCK,1,Telecomunicações,Telefonia
+TIMS3,TIMS3.SA,TIM ON,STOCK,1,Telecomunicações,Telefonia
+ABEV3,ABEV3.SA,Ambev ON,STOCK,1,Consumo não Cíclico,Bebidas
+JBSS3,JBSS3.SA,JBS ON,STOCK,1,Agronegócio,Proteína animal
+MRFG3,MRFG3.SA,Marfrig ON,STOCK,2,Agronegócio,Proteína animal
+BRFS3,BRFS3.SA,BRF ON,STOCK,1,Agronegócio,Alimentos processados
+BEEF3,BEEF3.SA,Minerva ON,STOCK,2,Agronegócio,Proteína animal
+SLCE3,SLCE3.SA,SLC Agrícola ON,STOCK,2,Agronegócio,Produção agrícola
+SMTO3,SMTO3.SA,São Martinho ON,STOCK,2,Agronegócio,Açúcar e etanol
+ASAI3,ASAI3.SA,Assaí ON,STOCK,1,Consumo não Cíclico,Varejo alimentar
+CRFB3,CRFB3.SA,Carrefour Brasil ON,STOCK,2,Consumo não Cíclico,Varejo alimentar
+PCAR3,PCAR3.SA,Grupo Pão de Açúcar ON,STOCK,3,Consumo não Cíclico,Varejo alimentar
+LREN3,LREN3.SA,Lojas Renner ON,STOCK,1,Consumo Cíclico,Vestuário
+MGLU3,MGLU3.SA,Magazine Luiza ON,STOCK,1,Consumo Cíclico,Varejo digital
+LWSA3,LWSA3.SA,Locaweb ON,STOCK,3,Tecnologia,Software
+TOTS3,TOTS3.SA,TOTVS ON,STOCK,1,Tecnologia,Software
+RENT3,RENT3.SA,Localiza ON,STOCK,1,Consumo Cíclico,Aluguel de carros
+MOVI3,MOVI3.SA,Movida ON,STOCK,3,Consumo Cíclico,Aluguel de carros
+VAMO3,VAMO3.SA,Vamos ON,STOCK,2,Transporte e Logística,Locação de caminhões
+CVCB3,CVCB3.SA,CVC Brasil ON,STOCK,3,Consumo Cíclico,Turismo
+COGN3,COGN3.SA,Cogna ON,STOCK,3,Consumo Cíclico,Educação
+YDUQ3,YDUQ3.SA,YDUQS ON,STOCK,3,Consumo Cíclico,Educação
+CYRE3,CYRE3.SA,Cyrela ON,STOCK,2,Consumo Cíclico,Construção civil
+MRVE3,MRVE3.SA,MRV ON,STOCK,3,Consumo Cíclico,Construção civil
+DIRR3,DIRR3.SA,Direcional ON,STOCK,2,Consumo Cíclico,Construção civil
+RADL3,RADL3.SA,Raia Drogasil ON,STOCK,1,Saúde,Varejo farmacêutico
+HAPV3,HAPV3.SA,Hapvida ON,STOCK,1,Saúde,Planos de saúde
+RDOR3,RDOR3.SA,Rede D'Or ON,STOCK,1,Saúde,Hospitais
+FLRY3,FLRY3.SA,Fleury ON,STOCK,2,Saúde,Diagnósticos
+HYPE3,HYPE3.SA,Hypera ON,STOCK,1,Saúde,Farmacêutica
+WEGE3,WEGE3.SA,WEG ON,STOCK,1,Bens Industriais,Motores e automação
+EMBR3,EMBR3.SA,Embraer ON,STOCK,1,Bens Industriais,Material aeronáutico
+POMO4,POMO4.SA,Marcopolo PN,STOCK,2,Bens Industriais,Material de transporte
+RAIL3,RAIL3.SA,Rumo ON,STOCK,1,Transporte e Logística,Ferrovia
+CCRO3,CCRO3.SA,CCR ON,STOCK,1,Transporte e Logística,Concessões rodoviárias
+ECOR3,ECOR3.SA,EcoRodovias ON,STOCK,3,Transporte e Logística,Concessões rodoviárias
+AZUL4,AZUL4.SA,Azul PN,STOCK,3,Transporte e Logística,Aérea
+GOLL4,GOLL4.SA,Gol PN,STOCK,3,Transporte e Logística,Aérea
+STBP3,STBP3.SA,Santos Brasil ON,STOCK,2,Transporte e Logística,Portos
+STOC3,STOC3.SA,IMC ON,STOCK,3,Consumo Cíclico,Alimentação
+NTCO3,NTCO3.SA,Grupo Natura ON,STOCK,2,Consumo não Cíclico,Higiene e beleza
+GMAT3,GMAT3.SA,Grupo Mateus ON,STOCK,2,Consumo não Cíclico,Varejo alimentar
+ALOS3,ALOS3.SA,Allos ON,STOCK,2,Consumo Cíclico,Shopping centers
+MULT3,MULT3.SA,Multiplan ON,STOCK,2,Consumo Cíclico,Shopping centers
+IGTI11,IGTI11.SA,Iguatemi UNT,UNIT,2,Consumo Cíclico,Shopping centers
+BOVA11,BOVA11.SA,iShares Ibovespa,ETF,3,ETF,Renda variável Brasil
+SMAL11,SMAL11.SA,iShares Small Cap,ETF,3,ETF,Small caps Brasil
+IVVB11,IVVB11.SA,iShares S&P 500,ETF,3,ETF,Renda variável EUA
+DIVO11,DIVO11.SA,IT Now IDIV,ETF,3,ETF,Dividendos Brasil
+HGLG11,HGLG11.SA,CSHG Logística FII,FII,3,Fundo Imobiliário,Logística
+KNRI11,KNRI11.SA,Kinea Renda Imobiliária FII,FII,3,Fundo Imobiliário,Híbrido
+MXRF11,MXRF11.SA,Maxi Renda FII,FII,3,Fundo Imobiliário,Papel
+XPLG11,XPLG11.SA,XP Log FII,FII,3,Fundo Imobiliário,Logística
+VISC11,VISC11.SA,Vinci Shopping Centers FII,FII,3,Fundo Imobiliário,Shoppings
+KNCR11,KNCR11.SA,Kinea Rendimentos FII,FII,3,Fundo Imobiliário,Papel
+HGRE11,HGRE11.SA,CSHG Real Estate FII,FII,3,Fundo Imobiliário,Lajes corporativas

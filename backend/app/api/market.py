@@ -6,11 +6,23 @@ from datetime import datetime, time
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.engines.market_pulse import compute_market_pulse
-from app.models import DataSource, MarketIndicator, MarketIndicatorHistory
+from app.models import (
+    Asset,
+    AssetPriceLatest,
+    DataSource,
+    MarketIndicator,
+    MarketIndicatorHistory,
+)
+from app.schemas.assets import (
+    MarketMapNodeOut,
+    MarketMapOut,
+    MoverOut,
+    MoversOut,
+)
 from app.schemas.envelope import Confidence, DataEnvelope, SourceRef
 from app.schemas.market import (
     IndicatorHistoryOut,
@@ -22,6 +34,7 @@ from app.schemas.market import (
     SeriesPointOut,
     WhatChangedItemOut,
 )
+from app.services.assets import asset_sector
 
 router = APIRouter(prefix="/market", tags=["market"])
 
@@ -217,6 +230,82 @@ def what_changed(db: Session = Depends(get_db)) -> list[WhatChangedItemOut]:
             )
         )
     return out
+
+
+# --------------------------------------------------------------------------- #
+# Dashboard: Principais Movimentos
+# --------------------------------------------------------------------------- #
+def _priced_assets(db: Session) -> list[tuple[Asset, AssetPriceLatest]]:
+    latest = {r.asset_id: r for r in db.scalars(select(AssetPriceLatest))}
+    out = []
+    for a in db.scalars(
+        select(Asset).options(selectinload(Asset.company)).where(Asset.is_active.is_(True))
+    ):
+        r = latest.get(a.id)
+        if r is not None and r.price is not None:
+            out.append((a, r))
+    return out
+
+
+def _mover(a: Asset, r: AssetPriceLatest) -> MoverOut:
+    return MoverOut(
+        ticker=a.ticker,
+        name=a.name,
+        sector=asset_sector(a),
+        price=r.price,
+        change_pct=r.change_pct,
+        volume=r.volume,
+        ref_date=r.ref_date,
+    )
+
+
+@router.get("/movers", response_model=MoversOut)
+def market_movers(
+    period: str = "1d", limit: int = 5, db: Session = Depends(get_db)
+) -> MoversOut:
+    limit = max(1, min(limit, 20))
+    priced = _priced_assets(db)
+    as_of = max((r.ref_date for _, r in priced), default=None)
+
+    with_change = [(a, r) for a, r in priced if r.change_pct is not None]
+    by_change = sorted(with_change, key=lambda x: x[1].change_pct, reverse=True)
+    with_vol = [(a, r) for a, r in priced if r.volume]
+    by_vol = sorted(with_vol, key=lambda x: x[1].volume, reverse=True)
+
+    return MoversOut(
+        period=period,
+        as_of=as_of,
+        gainers=[_mover(a, r) for a, r in by_change[:limit]],
+        losers=[_mover(a, r) for a, r in list(reversed(by_change))[:limit]],
+        most_active=[_mover(a, r) for a, r in by_vol[:limit]],
+    )
+
+
+# --------------------------------------------------------------------------- #
+# Dashboard: Market Map (heatmap)
+# --------------------------------------------------------------------------- #
+@router.get("/map", response_model=MarketMapOut)
+def market_map(period: str = "1d", db: Session = Depends(get_db)) -> MarketMapOut:
+    priced = _priced_assets(db)
+    as_of = max((r.ref_date for _, r in priced), default=None)
+    nodes = [
+        MarketMapNodeOut(
+            ticker=a.ticker,
+            name=a.name,
+            sector=asset_sector(a),
+            market_cap=r.market_cap,
+            change_pct=r.change_pct,
+            price=r.price,
+        )
+        for a, r in priced
+        if a.type in ("STOCK", "UNIT")
+    ]
+    return MarketMapOut(
+        period=period,
+        as_of=as_of,
+        has_market_cap=any(n.market_cap for n in nodes),
+        nodes=nodes,
+    )
 
 
 # --------------------------------------------------------------------------- #

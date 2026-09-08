@@ -53,6 +53,14 @@ class AssetPriceLatest(Base):
     week52_high: Mapped[float | None] = mapped_column(Float, default=None)
     week52_low: Mapped[float | None] = mapped_column(Float, default=None)
 
+    # Preenchidos por refresh_asset_info (mais lento; roda no seed e semanalmente).
+    market_cap: Mapped[float | None] = mapped_column(Float, default=None)
+    shares_outstanding: Mapped[float | None] = mapped_column(Float, default=None)
+    market_cap_source_key: Mapped[str | None] = mapped_column(String(50), default=None)
+    market_cap_fetched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+
     source_id: Mapped[int | None] = mapped_column(
         ForeignKey("data_sources.id", ondelete="SET NULL"), default=None
     )

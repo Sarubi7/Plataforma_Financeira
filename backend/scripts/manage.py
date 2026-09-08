@@ -5,6 +5,10 @@ Uso:
     python -m scripts.manage seed-sources
     python -m scripts.manage providers-health
     python -m scripts.manage refresh-macro [--full]
+    python -m scripts.manage seed-assets
+    python -m scripts.manage refresh-prices [--full] [--tickers PETR4,VALE3]
+    python -m scripts.manage refresh-asset-info
+    python -m scripts.manage refresh-all
     python -m scripts.manage run-scheduler
 """
 
@@ -62,6 +66,63 @@ def cmd_refresh_macro(args: argparse.Namespace) -> int:
     return 0 if result.status != "FAILED" else 1
 
 
+def cmd_seed_assets(_args: argparse.Namespace) -> int:
+    from app.services.assets import seed_assets
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        companies, assets = seed_assets(db)
+    print(f"Universo semeado: {assets} ativos, {companies} empresas.")
+    return 0
+
+
+def _tickers(args: argparse.Namespace) -> list[str] | None:
+    raw = getattr(args, "tickers", None)
+    return [t.strip() for t in raw.split(",") if t.strip()] if raw else None
+
+
+def cmd_refresh_prices(args: argparse.Namespace) -> int:
+    from app.ingestion.prices import refresh_prices
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_prices(db, _tickers(args), full=args.full, triggered_by="USER")
+    print(
+        f"Ativos: {r.assets}  barras: {r.bars_written}  cotações: {r.quotes_updated}  "
+        f"flags QA: {r.quality_flags}  status: {r.status}"
+    )
+    if r.failed:
+        print(f"Falhas: {r.failed}")
+    return 0 if r.status != "FAILED" else 1
+
+
+def cmd_refresh_asset_info(args: argparse.Namespace) -> int:
+    from app.ingestion.prices import refresh_asset_info
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_asset_info(db, _tickers(args), triggered_by="USER")
+    print(f"Ativos: {r.assets}  atualizados: {r.quotes_updated}  status: {r.status}")
+    if r.failed:
+        print(f"Falhas: {r.failed}")
+    return 0 if r.status != "FAILED" else 1
+
+
+def cmd_refresh_all(_args: argparse.Namespace) -> int:
+    from app.ingestion.refresh import refresh_all
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        s = refresh_all(db, triggered_by="USER")
+    print(json.dumps(s.__dict__, ensure_ascii=False, indent=2))
+    print(f"status: {s.status}")
+    return 0 if s.status != "FAILED" else 1
+
+
 def cmd_run_scheduler(_args: argparse.Namespace) -> int:
     from app.ingestion.scheduler import main as scheduler_main
 
@@ -75,17 +136,28 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("init-db")
     sub.add_parser("seed-sources")
+    sub.add_parser("seed-assets")
     sub.add_parser("providers-health")
-    p_refresh = sub.add_parser("refresh-macro")
-    p_refresh.add_argument("--full", action="store_true", help="Recarrega a série inteira")
+    p_macro = sub.add_parser("refresh-macro")
+    p_macro.add_argument("--full", action="store_true", help="Recarrega a série inteira")
+    p_prices = sub.add_parser("refresh-prices")
+    p_prices.add_argument("--full", action="store_true", help="Recarrega o histórico inteiro")
+    p_prices.add_argument("--tickers", help="Lista separada por vírgula")
+    p_info = sub.add_parser("refresh-asset-info")
+    p_info.add_argument("--tickers", help="Lista separada por vírgula")
+    sub.add_parser("refresh-all")
     sub.add_parser("run-scheduler")
 
     args = parser.parse_args(argv)
     handlers = {
         "init-db": cmd_init_db,
         "seed-sources": cmd_seed_sources,
+        "seed-assets": cmd_seed_assets,
         "providers-health": cmd_providers_health,
         "refresh-macro": cmd_refresh_macro,
+        "refresh-prices": cmd_refresh_prices,
+        "refresh-asset-info": cmd_refresh_asset_info,
+        "refresh-all": cmd_refresh_all,
         "run-scheduler": cmd_run_scheduler,
     }
     return handlers[args.cmd](args)
