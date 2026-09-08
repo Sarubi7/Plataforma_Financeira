@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.ingestion.macro import refresh_macro
+from app.ingestion.refresh import refresh_all
 from app.models.logs import DataUpdateLog
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -31,8 +31,12 @@ class RefreshResponse(BaseModel):
     triggered_by: str
     started_at: datetime
     finished_at: datetime
+    status: str
     macro_ok: list[str]
     macro_failed: dict[str, str]
+    index_ok: list[str]
+    index_failed: dict[str, str]
+    index_skipped: dict[str, str]
     rows: int
 
 
@@ -74,19 +78,23 @@ def data_status(db: Session = Depends(get_db)) -> list[SourceStatus]:
 
 @router.post("/refresh", response_model=RefreshResponse)
 async def refresh(db: Session = Depends(get_db)) -> RefreshResponse:
-    """Atualização incremental sob demanda. Fase 0: apenas macro.
+    """Atualização incremental sob demanda (botão 'Atualizar Dados').
 
-    Fases seguintes adicionam preços do universo visível e recálculo incremental
-    das métricas dependentes de preço.
+    Fase 1: macro + índices/câmbio/commodities. Fases seguintes adicionam preços
+    do universo e recálculo incremental das métricas dependentes de preço.
     """
     started = datetime.now().astimezone()
-    result = await run_in_threadpool(refresh_macro, db, None, triggered_by="USER")
+    summary = await run_in_threadpool(refresh_all, db, triggered_by="USER")
     finished = datetime.now().astimezone()
     return RefreshResponse(
         triggered_by="USER",
         started_at=started,
         finished_at=finished,
-        macro_ok=result.ok,
-        macro_failed=result.failed,
-        rows=result.rows,
+        status=summary.status,
+        macro_ok=summary.macro_ok,
+        macro_failed=summary.macro_failed,
+        index_ok=summary.index_ok,
+        index_failed=summary.index_failed,
+        index_skipped=summary.index_skipped,
+        rows=summary.rows,
     )

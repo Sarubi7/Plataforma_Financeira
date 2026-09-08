@@ -46,6 +46,13 @@ class ProviderRegistry:
             raise RuntimeError("Nenhum MacroDataProvider registrado.")
         return p  # type: ignore[return-value]
 
+    def macro_chain(self) -> list[MacroDataProvider]:
+        return self.chain("macro")  # type: ignore[return-value]
+
+    def macro_for(self, code: str) -> list[MacroDataProvider]:
+        """Providers de macro que sabem buscar `code`, em ordem de preferência."""
+        return [p for p in self.macro_chain() if code in p.list_series()]
+
     def market_chain(self) -> list[MarketDataProvider]:
         return self.chain("market")  # type: ignore[return-value]
 
@@ -57,6 +64,12 @@ class ProviderRegistry:
 
 
 _registry: ProviderRegistry | None = None
+
+
+def reset_registry() -> None:
+    """Descarta o singleton — usado em testes ao mudar a configuração."""
+    global _registry
+    _registry = None
 
 
 def get_registry() -> ProviderRegistry:
@@ -72,9 +85,19 @@ def get_registry() -> ProviderRegistry:
 
         reg.register(BacenProvider(), primary=True)
 
-    # Providers das próximas fases entram aqui conforme forem implementados:
-    # if settings.provider_ibge_enabled: reg.register(IBGEProvider())
-    # if settings.provider_yahoo_enabled: reg.register(YahooFinanceProvider(), primary=True)
+    if settings.provider_ibge_enabled:
+        from app.providers.ibge import IBGEProvider
+
+        # IBGE antes do BACEN na cadeia de macro: é a fonte primária de IPCA.
+        # Para Selic/CDI/câmbio o IBGE não lista o código e o BACEN assume.
+        reg.register(IBGEProvider(), primary=True)
+
+    if settings.provider_yahoo_enabled:
+        from app.providers.yahoo import YahooFinanceProvider
+
+        reg.register(YahooFinanceProvider(), primary=True)
+
+    # Providers das próximas fases:
     # if settings.provider_fundamentus_enabled: reg.register(FundamentusProvider())
     # if settings.provider_cvm_enabled: reg.register(CVMProvider())
 

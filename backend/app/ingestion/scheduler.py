@@ -15,7 +15,7 @@ from apscheduler.triggers.cron import CronTrigger
 
 from app.config import settings
 from app.database import SessionLocal
-from app.ingestion.macro import refresh_macro
+from app.ingestion.refresh import refresh_all
 from app.services.data_sources import ensure_data_sources
 
 log = logging.getLogger("pif.scheduler")
@@ -23,28 +23,35 @@ log = logging.getLogger("pif.scheduler")
 TZ = settings.display_tz
 
 
-def job_refresh_macro() -> None:
-    log.info("scheduler: refresh_macro iniciado")
+def job_refresh_market() -> None:
+    log.info("scheduler: refresh iniciado")
     with SessionLocal() as db:
         ensure_data_sources(db)
-        result = refresh_macro(db, triggered_by="SCHEDULE")
-    log.info("scheduler: refresh_macro %s (%d linhas)", result.status, result.rows)
+        summary = refresh_all(db, triggered_by="SCHEDULE")
+    log.info(
+        "scheduler: refresh %s (%d linhas; macro_ok=%s index_ok=%s skipped=%s)",
+        summary.status,
+        summary.rows,
+        summary.macro_ok,
+        summary.index_ok,
+        list(summary.index_skipped),
+    )
 
 
 def build_scheduler() -> BlockingScheduler:
     sched = BlockingScheduler(timezone=TZ)
     # Após a abertura (~13:05) e após o fechamento (~19:05) do pregão, dias úteis.
     sched.add_job(
-        job_refresh_macro,
+        job_refresh_market,
         CronTrigger(day_of_week="mon-fri", hour=13, minute=5, timezone=TZ),
-        id="macro_afternoon",
+        id="refresh_afternoon",
         max_instances=1,
         coalesce=True,
     )
     sched.add_job(
-        job_refresh_macro,
+        job_refresh_market,
         CronTrigger(day_of_week="mon-fri", hour=19, minute=5, timezone=TZ),
-        id="macro_evening",
+        id="refresh_evening",
         max_instances=1,
         coalesce=True,
     )

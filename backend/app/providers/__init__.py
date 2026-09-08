@@ -5,13 +5,16 @@ depende apenas das interfaces em ``app.providers.base``.
 """
 
 from app.providers.base import (
+    AssetInfo,
     DataNotFound,
     FundamentalDataProvider,
+    FundamentalSnapshot,
     MacroDataProvider,
     MacroPoint,
     MacroSeries,
     MarketDataProvider,
     OHLCVBar,
+    PriceHistory,
     PriceQuote,
     ProviderError,
     ProviderRateLimited,
@@ -20,13 +23,16 @@ from app.providers.base import (
 from app.providers.registry import ProviderRegistry, get_registry
 
 __all__ = [
+    "AssetInfo",
     "DataNotFound",
     "FundamentalDataProvider",
+    "FundamentalSnapshot",
     "MacroDataProvider",
     "MacroPoint",
     "MacroSeries",
     "MarketDataProvider",
     "OHLCVBar",
+    "PriceHistory",
     "PriceQuote",
     "ProviderError",
     "ProviderRateLimited",
