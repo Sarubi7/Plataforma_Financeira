@@ -3,9 +3,13 @@ import type {
   AssetRow,
   CompanyOverview,
   CompareResponse,
+  Composition,
   DataStatusRow,
   FinancialHistory,
   FundamentalsResponse,
+  Performance,
+  PortfolioListItem,
+  PortfolioSummary,
   PriceSeries,
   MarketBoard,
   MarketMap,
@@ -74,6 +78,27 @@ export const api = {
       `/screener?criteria=${encodeURIComponent(criteria)}&sort=${sort}&order=${order}`,
     ),
   compare: (a: string, b: string) => get<CompareResponse>(`/compare?a=${a}&b=${b}`),
+  portfolios: () => get<PortfolioListItem[]>("/portfolios"),
+  portfolio: (id: number) => get<PortfolioSummary>(`/portfolios/${id}`),
+  portfolioDefault: () => get<PortfolioSummary>("/portfolios/default"),
+  createPortfolio: (name: string) =>
+    get<PortfolioSummary>("/portfolios", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
+  deletePortfolio: (id: number) => fetch(`${BASE}/portfolios/${id}`, { method: "DELETE" }),
+  upsertPosition: (id: number, body: { ticker: string; quantity: number; avg_price?: number | null }) =>
+    get<PortfolioSummary>(`/portfolios/${id}/positions`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  deletePosition: (id: number, ticker: string) =>
+    get<PortfolioSummary>(`/portfolios/${id}/positions/${ticker}`, { method: "DELETE" }),
+  portfolioPerformance: (id: number, period: string) =>
+    get<Performance>(`/portfolios/${id}/performance?period=${period}`),
+  portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
 };

@@ -329,6 +329,70 @@ export interface PriceSeries {
   bars: PriceBar[];
 }
 
+export interface Position {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  quantity: number;
+  avg_price: number | null;
+  price: number | null;
+  ref_date: string | null;
+  value: number | null;
+  cost: number | null;
+  result_abs: number | null;
+  result_pct: number | null;
+  weight: number | null;
+}
+
+export interface PortfolioSummary {
+  id: number;
+  name: string;
+  is_default: boolean;
+  total_value: number;
+  total_cost: number | null;
+  result_abs: number | null;
+  result_pct: number | null;
+  n_assets: number;
+  n_priced: number;
+  as_of: string | null;
+  positions: Position[];
+}
+
+export interface PortfolioListItem {
+  id: number;
+  name: string;
+  is_default: boolean;
+  n_assets: number;
+  total_value: number;
+  result_pct: number | null;
+}
+
+export interface PerfPoint {
+  date: string;
+  portfolio: number;
+  ibov: number | null;
+  cdi: number | null;
+}
+
+export interface Performance {
+  period: string;
+  start: string | null;
+  points: PerfPoint[];
+  methodology: string | null;
+  note: string | null;
+}
+
+export interface CompositionSlice {
+  label: string;
+  value: number;
+  weight: number;
+}
+
+export interface Composition {
+  by_asset: CompositionSlice[];
+  by_sector: CompositionSlice[];
+}
+
 export interface DataStatusRow {
   source_key: string;
   entity: string;

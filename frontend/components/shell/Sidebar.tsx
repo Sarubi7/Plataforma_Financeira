@@ -32,7 +32,7 @@ const NAV: { section: string; items: Item[] }[] = [
   {
     section: "Carteira",
     items: [
-      { href: "/carteira", label: "Minha Carteira", icon: "◫" },
+      { href: "/carteira", label: "Minha Carteira", icon: "◫", ready: true },
       { href: "/risco", label: "Risk Center", icon: "⚠" },
       { href: "/carteiras-modelo", label: "Carteiras Modelo", icon: "★" },
       { href: "/watchlist", label: "Watchlist", icon: "☆" },

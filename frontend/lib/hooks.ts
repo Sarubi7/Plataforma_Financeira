@@ -74,6 +74,46 @@ export const useCompare = (a: string, b: string) =>
     enabled: Boolean(a && b),
   });
 
+export const usePortfolios = () =>
+  useQuery({ queryKey: ["portfolios"], queryFn: api.portfolios });
+
+export const usePortfolio = (id: number) =>
+  useQuery({ queryKey: ["portfolio", id], queryFn: () => api.portfolio(id), enabled: id > 0 });
+
+export const usePortfolioDefault = () =>
+  useQuery({ queryKey: ["portfolio-default"], queryFn: api.portfolioDefault, retry: false });
+
+export const usePortfolioPerformance = (id: number, period: string) =>
+  useQuery({
+    queryKey: ["portfolio-perf", id, period],
+    queryFn: () => api.portfolioPerformance(id, period),
+    enabled: id > 0,
+  });
+
+export const usePortfolioComposition = (id: number) =>
+  useQuery({
+    queryKey: ["portfolio-comp", id],
+    queryFn: () => api.portfolioComposition(id),
+    enabled: id > 0,
+  });
+
+export function usePositionMutation(portfolioId: number) {
+  const qc = useQueryClient();
+  const invalidate = () =>
+    qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("portfolio") });
+  return {
+    upsert: useMutation({
+      mutationFn: (b: { ticker: string; quantity: number; avg_price?: number | null }) =>
+        api.upsertPosition(portfolioId, b),
+      onSuccess: invalidate,
+    }),
+    remove: useMutation({
+      mutationFn: (ticker: string) => api.deletePosition(portfolioId, ticker),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
 export function useRefresh() {
   const qc = useQueryClient();
   return useMutation({

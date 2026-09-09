@@ -2,6 +2,7 @@ import { ComingSoon } from "@/components/dashboard/ComingSoon";
 import { MarketMap } from "@/components/dashboard/MarketMap";
 import { MarketOverview } from "@/components/dashboard/MarketOverview";
 import { MarketPulse } from "@/components/dashboard/MarketPulse";
+import { PortfolioBlock } from "@/components/dashboard/PortfolioBlock";
 import { TopMovers } from "@/components/dashboard/TopMovers";
 import { WhatChanged } from "@/components/dashboard/WhatChanged";
 
@@ -24,11 +25,7 @@ export default function DashboardPage() {
         <section>
           <h2 className="mb-3 text-[15px] font-semibold tracking-tight">Sua carteira e riscos</h2>
           <div className="grid gap-3">
-            <ComingSoon
-              title="Minha Carteira"
-              phase="Fase 4"
-              description="Patrimônio, resultado, rentabilidade vs. IBOV e CDI, composição por ativo e setor."
-            />
+            <PortfolioBlock />
             <ComingSoon
               title="Alertas de Risco"
               phase="Fase 5"
