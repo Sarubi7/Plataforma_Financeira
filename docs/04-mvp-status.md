@@ -1,0 +1,57 @@
+# MVP — status de entrega e checklist de aceite
+
+Versão 1 concluída. Todas as fases mergeadas em `main`.
+
+## Checklist de aceite por módulo
+
+Critérios: **F**unciona · **D**ados reais · **Fo**nte · **T**imestamp · **E**rros
+tratados · **L**oading · **V**azio · **R**esponsivo (desktop/tablet) · **Cl**aro
+
+| Módulo | F | D | Fo | T | E | L | V | Cl | Observações |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
+| Dashboard | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Overview, Pulse, Map, Movimentos, What Changed, Carteira, Risco |
+| Mercado | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | BR oficial; internacional/commodities best-effort |
+| Empresas / Screener | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 92 ativos; filtros; favoritar |
+| Página da Empresa | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Visão Geral, Fundamentos (+histórico CVM), Valuation, Técnico |
+| Análise Técnica | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Candles, MM, RSI, MACD, leitura por regras |
+| Comparador | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 2 empresas |
+| Carteira | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Single-user; performance vs IBOV/CDI (hipotética) |
+| Risk Center | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Vol, Sharpe, drawdown, concentração, correlação, scores |
+| Watchlist | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Listas temáticas; movimentos no Dashboard |
+| Status dos Dados | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Última execução de cada job |
+| Metodologia | ✅ | — | — | — | — | — | — | ✅ | Página estática |
+
+## Objetivo final da V1 (§109) — o usuário consegue:
+
+1. Entender o mercado ✅ (Dashboard, Mercado)
+2. Pesquisar empresas ✅ (Empresas, Screener, busca global)
+3. Analisar empresas ✅ (Página da Empresa)
+4. Avaliar fundamentos ✅ (Fundamentos — cálculo próprio CVM p/ Camada 1)
+5. Avaliar valuation ✅ (aba Valuation)
+6. Analisar gráficos ✅ (Análise Técnica)
+7. Montar uma carteira ✅ (Carteira)
+8. Acompanhar a performance ✅ (evolução vs. IBOV/CDI)
+9. Analisar riscos ✅ (Risk Center)
+10. Comparar empresas ✅ (Comparador)
+11. Organizar ativos em watchlists ✅ (Watchlist)
+
+Tudo com dados reais de fontes gratuitas/públicas/oficiais + cálculos próprios.
+
+## Fontes em produção
+
+| Dado | Fonte | Tipo |
+|---|---|---|
+| Selic, CDI, câmbio PTAX | Banco Central — API SGS | oficial |
+| IPCA | IBGE — API SIDRA | oficial |
+| Cadastro + demonstrações (DFP) | CVM — dados.cvm.gov.br | oficial |
+| Preços, índices, market cap | Yahoo Finance (`yfinance`) | não-oficial |
+| Indicadores fundamentalistas (bootstrap/FII/bancos) | Fundamentus | não-oficial |
+| Indicadores, múltiplos, técnico, risco, scores | Cálculo interno | derivado |
+
+## Números
+
+- ~92 ativos no universo (ações, units, ETFs, FIIs)
+- 55 empresas com fundamento calculado da CVM (8 anos de DFP cada)
+- ~350 mil barras de preço diário
+- ~78 testes de backend; `ruff` + `tsc` + `eslint` limpos
+- 8 fases, ~18 commits, tudo em `main`

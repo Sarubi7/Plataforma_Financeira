@@ -45,12 +45,53 @@ técnica, carteira, risco, comparação e watchlists num só ambiente — com fo
 
 ```
 backend/        API FastAPI, camada de providers, engines de cálculo, ingestão
-frontend/       Aplicação Next.js (criada após instalar Node.js)
-data/seeds/     Universo de ativos, taxonomia setorial, feriados B3
-docs/           Visão, metodologia de cálculo, ADRs
+frontend/       Aplicação Next.js
+data/seeds/     Universo de ativos, taxonomia setorial, códigos CVM
+data/raw/cvm/   Cache dos ZIPs de demonstrações da CVM (gerado; gitignored)
+docs/           Visão, metodologia de cálculo, planos de fase, ADRs
 ```
 
-## Desenvolvimento
+## Módulos (MVP entregue)
 
-Ver [docs/00-visao-geral.md](docs/00-visao-geral.md) para escopo e roadmap e
-[backend/README.md](backend/README.md) para rodar o backend.
+Dashboard · Mercado · Empresas · Screener · Página da Empresa (Fundamentos,
+Valuation, Técnico) · Análise Técnica · Comparador · Carteira · Risk Center ·
+Watchlist. Ver `docs/00-visao-geral.md`.
+
+## Como rodar
+
+**Requisitos:** Python 3.12+ e Node.js 20+.
+
+```bash
+# 1. Backend
+cd backend
+python -m venv .venv && source .venv/Scripts/activate   # Windows Git Bash
+pip install -r requirements-dev.txt
+cp .env.example .env
+alembic upgrade head
+
+# 2. Popular a base (primeira vez; ~5 min)
+python -m scripts.manage seed-assets
+python -m scripts.manage refresh-all            # macro + índices + preços
+python -m scripts.manage refresh-fundamentals   # indicadores (Fundamentus)
+python -m scripts.manage refresh-cvm            # cálculo próprio (CVM, Camada 1)
+
+# 3. Servir
+uvicorn app.main:app --reload --port 8000       # API em :8000/docs
+```
+
+```bash
+# 4. Frontend (outro terminal)
+cd frontend
+npm install
+npm run dev                                     # app em :3000
+```
+
+Atualização contínua: `python -m scripts.manage run-scheduler` (mercado 2×/dia,
+fundamentos 1×/semana) ou o botão **Atualizar dados** na topbar.
+
+## Documentação
+
+- [docs/00-visao-geral.md](docs/00-visao-geral.md) — escopo, roadmap, riscos
+- [docs/01-metodologia.md](docs/01-metodologia.md) — todas as fórmulas (fonte única de verdade)
+- [docs/known-issues.md](docs/known-issues.md) — limitações conhecidas
+- [backend/README.md](backend/README.md) — detalhes do backend

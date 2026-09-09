@@ -1,7 +1,8 @@
 """Agendador de ingestão (APScheduler).
 
-Fase 0: apenas macro, 2x por dia em dias úteis. Fases seguintes adicionam preços
-do universo e varredura de documentos da CVM.
+- Mercado (macro + índices + preços + snapshot de carteiras): 2x/dia, dias úteis.
+- Fundamentos (Fundamentus + CVM + market cap): 1x/semana (domingo de manhã),
+  quando novas demonstrações costumam já estar publicadas.
 
 Roda como processo próprio:  python -m scripts.manage run-scheduler
 """
@@ -24,7 +25,7 @@ TZ = settings.display_tz
 
 
 def job_refresh_market() -> None:
-    log.info("scheduler: refresh iniciado")
+    log.info("scheduler: refresh de mercado iniciado")
     with SessionLocal() as db:
         ensure_data_sources(db)
         summary = refresh_all(db, triggered_by="SCHEDULE")
@@ -38,20 +39,37 @@ def job_refresh_market() -> None:
     )
 
 
+def job_refresh_fundamentals() -> None:
+    log.info("scheduler: refresh de fundamentos iniciado")
+    from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
+    from app.ingestion.fundamentals import refresh_fundamentals
+    from app.ingestion.prices import refresh_asset_info
+
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        f = refresh_fundamentals(db, triggered_by="SCHEDULE")
+        info = refresh_asset_info(db, triggered_by="SCHEDULE")
+        cvm = refresh_cvm_fundamentals(db, triggered_by="SCHEDULE")
+    log.info(
+        "scheduler: fundamentos — fundamentus=%s (%d) · market_cap=%d · cvm=%s (%d)",
+        f.status, f.updated, info.quotes_updated, cvm.status, cvm.computed,
+    )
+
+
 def build_scheduler() -> BlockingScheduler:
     sched = BlockingScheduler(timezone=TZ)
-    # Após a abertura (~13:05) e após o fechamento (~19:05) do pregão, dias úteis.
+    for hour, name in ((13, "refresh_afternoon"), (19, "refresh_evening")):
+        sched.add_job(
+            job_refresh_market,
+            CronTrigger(day_of_week="mon-fri", hour=hour, minute=5, timezone=TZ),
+            id=name,
+            max_instances=1,
+            coalesce=True,
+        )
     sched.add_job(
-        job_refresh_market,
-        CronTrigger(day_of_week="mon-fri", hour=13, minute=5, timezone=TZ),
-        id="refresh_afternoon",
-        max_instances=1,
-        coalesce=True,
-    )
-    sched.add_job(
-        job_refresh_market,
-        CronTrigger(day_of_week="mon-fri", hour=19, minute=5, timezone=TZ),
-        id="refresh_evening",
+        job_refresh_fundamentals,
+        CronTrigger(day_of_week="sun", hour=7, minute=0, timezone=TZ),
+        id="fundamentals_weekly",
         max_instances=1,
         coalesce=True,
     )

@@ -59,18 +59,25 @@ backtest, risco avançado (EWMA/VaR/fatores), comparador 3+, otimização de car
 
 ## Roadmap por fases
 
-| Fase | Entrega | Critério de saída |
+| Fase | Entrega | Estado |
 |---|---|---|
-| **0 Fundação** | repo, backend, schema, Provider Layer (BACEN, IBGE, Yahoo, Fundamentus), seed do universo, AppShell, Data Status | ingestão de preços + macro roda agendada e on-demand; timestamps aparecem |
-| **1 Mercado & Dashboard** | Market Overview, Pulse, Map, Movimentos, What Changed; página Mercado | Dashboard responde "como está o mercado" com dados reais + fonte + timestamp |
-| **2 Empresas & Fundamentos** | CVMProvider + parser DFP/ITR + de-cumulação, FundamentalDataEngine, Stock Explorer, Página da Empresa, Screener, Fundamental Score, Comparador | ≥ 50 empresas Camada 1 com indicadores + histórico; "Como foi calculado?" ok |
-| **3 Técnico** | TechnicalEngine, price chart interativo, Technical Dashboard + Insight | gráfico + 3 indicadores + leitura por regras |
-| **4 Carteira** | CRUD, snapshots, performance vs. IBOV/CDI, composição | usuário cria carteira e vê evolução vs. benchmarks |
-| **5 Risco** | RiskEngine completo, Risk Center, Risk Alerts | métricas com metodologia exposta; estados de dados insuficientes |
-| **6 Watchlist & Polimento** | Watchlists, What Changed (carteira+watchlist), Dividendos/Resultados parciais, acessibilidade, hardening de providers | checklist de aceite verde em todas as telas V1 |
+| **0 Fundação** | repo, backend, schema, Provider Layer, seed do universo, AppShell, Data Status | ✅ concluída |
+| **1 Mercado & Dashboard** | Market Overview, Pulse, Map, Movimentos, What Changed; página Mercado | ✅ concluída |
+| **2 Empresas & Fundamentos** | FundamentusProvider + CVMProvider (DFP anual) + FundamentalDataEngine, Stock Explorer, Página da Empresa, Screener, Fundamental Score, Comparador | ✅ concluída (55 empresas com cálculo próprio da CVM) |
+| **3 Técnico** | TechnicalEngine (SMA/EMA/RSI/MACD/Bollinger), price chart interativo, Technical Dashboard + Insight | ✅ concluída |
+| **4 Carteira** | CRUD, snapshots, performance vs. IBOV/CDI, composição | ✅ concluída (single-user) |
+| **5 Risco** | RiskEngine (vol, Sharpe, drawdown, concentração, correlação, diversificação, Risk Score), Risk Center, Risk Alerts | ✅ concluída |
+| **6 Watchlist & Polimento** | Watchlists, What Changed (mercado + watchlist), scheduler completo | ✅ concluída |
 
-Cada fase: **planejar → implementar → validar → testar → integrar**. Não avança com
-a anterior quebrada. Preserva o que já funciona.
+**MVP entregue.** Cada fase seguiu: planejar → implementar → validar → testar →
+integrar. Tudo em `main`, ~78 testes de backend, `ruff` + `tsc` + `eslint` limpos.
+
+### Incrementos futuros (V1.1+)
+- ITR trimestral (de-cumulação) para histórico trimestral de fundamentos
+- `BrapiProvider` (token gratuito) para as ~6 ações sem preço no Yahoo
+- Aba "Resultados/Dividendos" da empresa; contexto histórico de valuation
+- Carteiras Modelo (quantitativas); TWR com fluxo de caixa; Light mode
+- Notícias / Fatos Relevantes; mercado EUA; renda fixa; cripto; auth multiusuário
 
 ## Critérios de aceite (por funcionalidade)
 
