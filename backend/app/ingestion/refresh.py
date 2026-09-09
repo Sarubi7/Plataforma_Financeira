@@ -41,6 +41,14 @@ def refresh_all(db: Session, *, triggered_by: str = "USER") -> RefreshSummary:
     index_result = index_job.refresh_market_indices(db, triggered_by=triggered_by)
     price_result = price_job.refresh_prices(db, triggered_by=triggered_by)
 
+    # após atualizar preços, registra o snapshot do dia de cada carteira
+    try:
+        from app.services.portfolio import snapshot_all
+
+        snapshot_all(db)
+    except Exception:  # noqa: BLE001 — snapshot não deve derrubar a atualização
+        db.rollback()
+
     return RefreshSummary(
         macro_ok=macro_result.ok,
         macro_failed=macro_result.failed,

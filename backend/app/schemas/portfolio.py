@@ -1,0 +1,86 @@
+"""Schemas de carteira."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from pydantic import BaseModel, Field
+
+
+class PortfolioCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+
+
+class PortfolioPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=120)
+
+
+class PositionInput(BaseModel):
+    ticker: str
+    quantity: float = Field(gt=0)
+    avg_price: float | None = Field(default=None, gt=0)
+    note: str | None = Field(default=None, max_length=280)
+
+
+class PositionOut(BaseModel):
+    ticker: str
+    name: str
+    sector: str | None
+    quantity: float
+    avg_price: float | None
+    price: float | None
+    ref_date: date | None
+    value: float | None
+    cost: float | None
+    result_abs: float | None
+    result_pct: float | None
+    weight: float | None
+
+
+class PortfolioSummaryOut(BaseModel):
+    id: int
+    name: str
+    is_default: bool
+    total_value: float
+    total_cost: float | None
+    result_abs: float | None
+    result_pct: float | None
+    n_assets: int
+    n_priced: int
+    as_of: date | None
+    positions: list[PositionOut]
+
+
+class PortfolioListItem(BaseModel):
+    id: int
+    name: str
+    is_default: bool
+    n_assets: int
+    total_value: float
+    result_pct: float | None
+
+
+class PerfPoint(BaseModel):
+    date: date
+    portfolio: float
+    ibov: float | None = None
+    cdi: float | None = None
+
+
+class PerformanceOut(BaseModel):
+    period: str
+    start: date | None = None
+    points: list[PerfPoint]
+    methodology: str | None = None
+    note: str | None = None
+
+
+class CompositionSlice(BaseModel):
+    label: str
+    value: float
+    weight: float
+
+
+class CompositionOut(BaseModel):
+    by_asset: list[CompositionSlice]
+    by_sector: list[CompositionSlice]
