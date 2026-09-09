@@ -97,6 +97,13 @@ export const usePortfolioComposition = (id: number) =>
     enabled: id > 0,
   });
 
+export const usePortfolioRisk = (id: number, window: number) =>
+  useQuery({
+    queryKey: ["portfolio-risk", id, window],
+    queryFn: () => api.portfolioRisk(id, window),
+    enabled: id > 0,
+  });
+
 export function usePositionMutation(portfolioId: number) {
   const qc = useQueryClient();
   const invalidate = () =>

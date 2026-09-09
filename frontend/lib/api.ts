@@ -11,6 +11,7 @@ import type {
   PortfolioListItem,
   PortfolioSummary,
   PriceSeries,
+  RiskResponse,
   MarketBoard,
   MarketMap,
   MarketPulse,
@@ -99,6 +100,8 @@ export const api = {
   portfolioPerformance: (id: number, period: string) =>
     get<Performance>(`/portfolios/${id}/performance?period=${period}`),
   portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),
+  portfolioRisk: (id: number, window = 252) =>
+    get<RiskResponse>(`/portfolios/${id}/risk?window=${window}`),
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
 };

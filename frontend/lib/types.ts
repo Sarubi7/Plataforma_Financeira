@@ -393,6 +393,56 @@ export interface Composition {
   by_sector: CompositionSlice[];
 }
 
+export interface RiskAlert {
+  severity: string;
+  title: string;
+  detail: string;
+}
+
+export interface NamedComponent {
+  name: string;
+  weight: number;
+  value: number;
+}
+
+export interface RiskResponse {
+  window_days: number;
+  as_of: string | null;
+  n_assets: number;
+  n_analyzed: number;
+  data_sufficient: boolean;
+  methodology_version: string;
+  note: string | null;
+  volatility_annual_pct: number | null;
+  return_annual_pct: number | null;
+  risk_free_annual_pct: number | null;
+  risk_free_label: string;
+  sharpe: number | null;
+  beta: number | null;
+  max_drawdown_pct: number | null;
+  drawdown_peak: string | null;
+  drawdown_trough: string | null;
+  drawdown_recovered: boolean;
+  underwater: { date: string; dd: number }[];
+  concentration: {
+    top1: number;
+    top3: number;
+    top5: number;
+    hhi: number;
+    by_sector: { sector: string; weight: number }[];
+  } | null;
+  correlation: {
+    tickers: string[];
+    matrix: number[][];
+    high_pairs: { a: string; b: string; rho: number }[];
+    avg: number | null;
+  } | null;
+  diversification: { score: number; components: NamedComponent[] } | null;
+  risk_score: { value: number; band: string; components: NamedComponent[] } | null;
+  contributions: { ticker: string; weight: number; risk_contribution: number }[];
+  alerts: RiskAlert[];
+}
+
 export interface DataStatusRow {
   source_key: string;
   entity: string;
