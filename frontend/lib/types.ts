@@ -268,6 +268,67 @@ export interface FinancialHistory {
   note: string | null;
 }
 
+export interface TechnicalPoint {
+  d: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number;
+  volume: number | null;
+  sma20: number | null;
+  sma50: number | null;
+  sma200: number | null;
+  ema20: number | null;
+  rsi: number | null;
+  macd: number | null;
+  macd_signal: number | null;
+  macd_hist: number | null;
+  bb_upper: number | null;
+  bb_mid: number | null;
+  bb_lower: number | null;
+}
+
+export interface TechnicalReading {
+  trend: string;
+  rsi_value: number | null;
+  rsi_zone: string;
+  macd_state: string;
+  price_vs_sma: Record<string, string>;
+  insight: string;
+  rules: string[];
+  methodology_version: string;
+}
+
+export interface TechnicalResponse {
+  ticker: string;
+  name: string;
+  range: string;
+  source: SourceRef;
+  as_of: string | null;
+  available_ranges: string[];
+  points: TechnicalPoint[];
+  reading: TechnicalReading;
+}
+
+export interface PriceBar {
+  d: string;
+  o: number | null;
+  h: number | null;
+  low: number | null;
+  c: number | null;
+  ac: number | null;
+  v: number | null;
+}
+
+export interface PriceSeries {
+  ticker: string;
+  name: string;
+  range: string;
+  source: SourceRef;
+  as_of: string | null;
+  bars: PriceBar[];
+}
+
 export interface DataStatusRow {
   source_key: string;
   entity: string;

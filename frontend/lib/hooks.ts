@@ -52,6 +52,14 @@ export const useCompanyScore = (t: string) =>
 export const useCompanyHistory = (t: string) =>
   useQuery({ queryKey: ["company-history", t], queryFn: () => api.companyHistory(t), retry: false });
 
+export const useTechnical = (t: string, period: string) =>
+  useQuery({
+    queryKey: ["technical", t, period],
+    queryFn: () => api.technical(t, period),
+    retry: false,
+    staleTime: STALE,
+  });
+
 export const useScreener = (criteria: string, sort: string, order: string) =>
   useQuery({
     queryKey: ["screener", criteria, sort, order],

@@ -15,6 +15,8 @@ import type { MetricGroup, MetricValue } from "@/lib/types";
 import { Card } from "@/components/ui/primitives";
 import { DataStatusBadge } from "@/components/ui/DataStatusBadge";
 import { ErrorState, LoadingCard } from "@/components/ui/states";
+import { TechnicalView } from "@/components/tecnico/TechnicalView";
+
 import { FinancialHistoryChart } from "./FinancialHistoryChart";
 import { ScorePanel } from "./ScorePanel";
 import { SnapshotBands } from "./SnapshotBands";
@@ -219,15 +221,7 @@ export function CompanyPage({ ticker }: { ticker: string }) {
         </div>
       )}
 
-      {tab === "Técnico" && (
-        <Card className="p-6 text-center">
-          <p className="text-2xl">∿</p>
-          <p className="mt-2 text-[13px] text-secondary">
-            Gráfico de preço interativo + médias móveis, RSI e MACD chegam na <strong>Fase 3</strong>{" "}
-            (Análise Técnica).
-          </p>
-        </Card>
-      )}
+      {tab === "Técnico" && <TechnicalView ticker={ticker} />}
 
       <p className="border-t border-border-subtle pt-4 text-[11px] leading-relaxed text-muted">
         Conteúdo informacional. Não constitui recomendação de investimento. Indicadores marcados como

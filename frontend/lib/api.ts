@@ -6,6 +6,7 @@ import type {
   DataStatusRow,
   FinancialHistory,
   FundamentalsResponse,
+  PriceSeries,
   MarketBoard,
   MarketMap,
   MarketPulse,
@@ -14,6 +15,7 @@ import type {
   RefreshResponse,
   ScoreResponse,
   ScreenerResult,
+  TechnicalResponse,
   ValuationResponse,
   WhatChangedItem,
 } from "./types";
@@ -63,6 +65,10 @@ export const api = {
   companyValuation: (t: string) => get<ValuationResponse>(`/companies/${t}/valuation`),
   companyScore: (t: string) => get<ScoreResponse>(`/companies/${t}/score`),
   companyHistory: (t: string) => get<FinancialHistory>(`/companies/${t}/history`),
+  technical: (t: string, period: string) =>
+    get<TechnicalResponse>(`/assets/${t}/technical?period=${period}`),
+  prices: (t: string, period: string) =>
+    get<PriceSeries>(`/assets/${t}/prices?period=${period}`),
   screener: (criteria: string, sort = "fundamental_score", order = "desc") =>
     get<ScreenerResult>(
       `/screener?criteria=${encodeURIComponent(criteria)}&sort=${sort}&order=${order}`,

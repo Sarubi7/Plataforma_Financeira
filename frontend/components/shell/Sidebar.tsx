@@ -26,7 +26,7 @@ const NAV: { section: string; items: Item[] }[] = [
       { href: "/empresas", label: "Empresas", icon: "▤", ready: true },
       { href: "/screener", label: "Screener", icon: "⚗", ready: true },
       { href: "/comparador", label: "Comparador", icon: "⇄", ready: true },
-      { href: "/tecnico", label: "Análise Técnica", icon: "∿" },
+      { href: "/tecnico", label: "Análise Técnica", icon: "∿", ready: true },
     ],
   },
   {

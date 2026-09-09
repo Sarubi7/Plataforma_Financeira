@@ -30,6 +30,9 @@ class PriceSeriesOut(BaseModel):
 
 class TechnicalPoint(BaseModel):
     d: date
+    open: float | None = None
+    high: float | None = None
+    low: float | None = None
     close: float
     volume: float | None
     sma20: float | None = None

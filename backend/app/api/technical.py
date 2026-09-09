@@ -96,9 +96,19 @@ def asset_technical(
     window = _RANGES.get(period.upper(), 252)
     idx0 = 0 if window is None else max(0, len(hist) - window)
 
+    def _adj(i: int, field: float | None) -> float | None:
+        # OHLC ajustado pelo mesmo fator do Adj Close, para casar com as médias
+        b = hist[i]
+        if field is None or not b.close:
+            return field
+        return round(field * (closes[i] / b.close), 4)
+
     points = [
         TechnicalPoint(
             d=series.dates[i],
+            open=_adj(i, hist[i].open),
+            high=_adj(i, hist[i].high),
+            low=_adj(i, hist[i].low),
             close=series.close[i],
             volume=series.volume[i],
             sma20=series.sma[20][i],
