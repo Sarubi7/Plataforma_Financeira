@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.engines.portfolio import compute_composition, compute_performance, compute_summary
+from app.engines.risk import compute_risk
 from app.models import Portfolio
 from app.schemas.portfolio import (
     CompositionOut,
@@ -20,6 +21,7 @@ from app.schemas.portfolio import (
     PositionInput,
     PositionOut,
 )
+from app.schemas.risk import RiskOut
 from app.services import portfolio as svc
 
 router = APIRouter(prefix="/portfolios", tags=["portfolio"])
@@ -136,3 +138,35 @@ def performance(
 def composition(portfolio_id: int, db: Session = Depends(get_db)) -> CompositionOut:
     p = _load(db, portfolio_id)
     return CompositionOut(**compute_composition(compute_summary(db, p)))
+
+
+@router.get("/{portfolio_id}/risk", response_model=RiskOut)
+def risk(portfolio_id: int, window: int = 252, db: Session = Depends(get_db)) -> RiskOut:
+    p = _load(db, portfolio_id)
+    r = compute_risk(db, p, window_days=max(63, min(window, 1260)))
+    return RiskOut(
+        window_days=r.window_days,
+        as_of=r.as_of,
+        n_assets=r.n_assets,
+        n_analyzed=r.n_analyzed,
+        data_sufficient=r.data_sufficient,
+        methodology_version=r.methodology_version,
+        note=r.note,
+        volatility_annual_pct=r.volatility_annual_pct,
+        return_annual_pct=r.return_annual_pct,
+        risk_free_annual_pct=r.risk_free_annual_pct,
+        risk_free_label=r.risk_free_label,
+        sharpe=r.sharpe,
+        beta=r.beta,
+        max_drawdown_pct=r.max_drawdown_pct,
+        drawdown_peak=r.drawdown_peak,
+        drawdown_trough=r.drawdown_trough,
+        drawdown_recovered=r.drawdown_recovered,
+        underwater=r.underwater,
+        concentration=r.concentration or None,
+        correlation=r.correlation or None,
+        diversification=r.diversification or None,
+        risk_score=r.risk_score or None,
+        contributions=r.contributions,
+        alerts=[asdict(a) for a in r.alerts],
+    )
