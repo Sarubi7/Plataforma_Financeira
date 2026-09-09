@@ -11,6 +11,7 @@ from app.api import (
     portfolio,
     screener,
     technical,
+    watchlist,
 )
 
 api_router = APIRouter()
@@ -21,4 +22,5 @@ api_router.include_router(technical.router)
 api_router.include_router(companies.router)
 api_router.include_router(screener.router)
 api_router.include_router(portfolio.router)
+api_router.include_router(watchlist.router)
 api_router.include_router(data_status.router)

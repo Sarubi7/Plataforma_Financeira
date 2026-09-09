@@ -9,6 +9,7 @@ from app.models.logs import DataQualityIssue, DataUpdateLog
 from app.models.market import MarketIndicator, MarketIndicatorHistory
 from app.models.portfolio import Portfolio, PortfolioPosition, PortfolioSnapshot
 from app.models.price import AssetPriceHistory, AssetPriceLatest
+from app.models.watchlist import Watchlist, WatchlistItem
 
 __all__ = [
     "FUNDAMENTAL_METRICS",
@@ -26,4 +27,6 @@ __all__ = [
     "Portfolio",
     "PortfolioPosition",
     "PortfolioSnapshot",
+    "Watchlist",
+    "WatchlistItem",
 ]
