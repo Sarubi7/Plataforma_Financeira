@@ -405,6 +405,48 @@ export interface NamedComponent {
   value: number;
 }
 
+export interface WatchlistItem {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  note: string | null;
+  added_at: string;
+  price: number | null;
+  change_day_pct: number | null;
+  change_week_pct: number | null;
+  change_month_pct: number | null;
+  pl: number | null;
+  dividend_yield: number | null;
+  fundamental_score: number | null;
+  ref_date: string | null;
+}
+
+export interface Watchlist {
+  id: number;
+  name: string;
+  n_items: number;
+  items: WatchlistItem[];
+}
+
+export interface WatchlistListItem {
+  id: number;
+  name: string;
+  n_items: number;
+}
+
+export interface WatchlistMovement {
+  ticker: string;
+  name: string;
+  watchlist: string;
+  change_week_pct: number;
+  price: number | null;
+}
+
+export interface WatchlistMovements {
+  threshold_pct: number;
+  movements: WatchlistMovement[];
+}
+
 export interface RiskResponse {
   window_days: number;
   as_of: string | null;

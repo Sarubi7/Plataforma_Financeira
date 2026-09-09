@@ -11,6 +11,7 @@ import type { AssetRow } from "@/lib/types";
 import { Card } from "@/components/ui/primitives";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
 import { ErrorState, LoadingCard } from "@/components/ui/states";
+import { StarButton } from "@/components/watchlist/StarButton";
 
 type Col = {
   key: keyof AssetRow;
@@ -170,9 +171,12 @@ export function StockExplorer() {
                       )}
                     >
                       {c.key === "ticker" ? (
-                        <Link href={`/empresas/${r.ticker}`} className="hover:underline">
-                          {c.render(r)}
-                        </Link>
+                        <span className="flex items-center gap-1.5">
+                          <StarButton ticker={r.ticker} />
+                          <Link href={`/empresas/${r.ticker}`} className="hover:underline">
+                            {c.render(r)}
+                          </Link>
+                        </span>
                       ) : (
                         c.render(r)
                       )}

@@ -11,7 +11,9 @@ const LABEL: Record<string, string> = {
   macro: "Macro (Selic, CDI, câmbio, IPCA)",
   market_index: "Índices e commodities",
   prices: "Preços de ativos",
-  asset_info: "Valor de mercado",
+  asset_info: "Valor de mercado (Yahoo)",
+  fundamentals: "Fundamentos (Fundamentus)",
+  fundamentals_cvm: "Fundamentos oficiais (CVM)",
 };
 
 function StatusTag({ status }: { status: string }) {

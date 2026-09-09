@@ -12,6 +12,9 @@ import type {
   PortfolioSummary,
   PriceSeries,
   RiskResponse,
+  Watchlist,
+  WatchlistListItem,
+  WatchlistMovements,
   MarketBoard,
   MarketMap,
   MarketPulse,
@@ -102,6 +105,24 @@ export const api = {
   portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),
   portfolioRisk: (id: number, window = 252) =>
     get<RiskResponse>(`/portfolios/${id}/risk?window=${window}`),
+  watchlists: () => get<WatchlistListItem[]>("/watchlists"),
+  watchlist: (id: number) => get<Watchlist>(`/watchlists/${id}`),
+  createWatchlist: (name: string) =>
+    get<Watchlist>("/watchlists", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    }),
+  deleteWatchlist: (id: number) => fetch(`${BASE}/watchlists/${id}`, { method: "DELETE" }),
+  addToWatchlist: (id: number, ticker: string, note?: string) =>
+    get<Watchlist>(`/watchlists/${id}/items`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticker, note: note ?? null }),
+    }),
+  removeFromWatchlist: (id: number, ticker: string) =>
+    get<Watchlist>(`/watchlists/${id}/items/${ticker}`, { method: "DELETE" }),
+  watchlistMovements: () => get<WatchlistMovements>("/watchlists/movements/recent"),
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
 };

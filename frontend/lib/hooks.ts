@@ -121,6 +121,34 @@ export function usePositionMutation(portfolioId: number) {
   };
 }
 
+export const useWatchlists = () =>
+  useQuery({ queryKey: ["watchlists"], queryFn: api.watchlists });
+
+export const useWatchlist = (id: number) =>
+  useQuery({ queryKey: ["watchlist", id], queryFn: () => api.watchlist(id), enabled: id > 0 });
+
+export const useWatchlistMovements = () =>
+  useQuery({ queryKey: ["watchlist-movements"], queryFn: api.watchlistMovements });
+
+export function useWatchlistMutations() {
+  const qc = useQueryClient();
+  const invalidate = () =>
+    qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("watchlist") });
+  return {
+    create: useMutation({ mutationFn: (name: string) => api.createWatchlist(name), onSuccess: invalidate }),
+    remove: useMutation({ mutationFn: (id: number) => api.deleteWatchlist(id), onSuccess: invalidate }),
+    add: useMutation({
+      mutationFn: (v: { id: number; ticker: string; note?: string }) =>
+        api.addToWatchlist(v.id, v.ticker, v.note),
+      onSuccess: invalidate,
+    }),
+    removeItem: useMutation({
+      mutationFn: (v: { id: number; ticker: string }) => api.removeFromWatchlist(v.id, v.ticker),
+      onSuccess: invalidate,
+    }),
+  };
+}
+
 export function useRefresh() {
   const qc = useQueryClient();
   return useMutation({

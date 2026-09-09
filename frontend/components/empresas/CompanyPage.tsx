@@ -16,6 +16,7 @@ import { Card } from "@/components/ui/primitives";
 import { DataStatusBadge } from "@/components/ui/DataStatusBadge";
 import { ErrorState, LoadingCard } from "@/components/ui/states";
 import { TechnicalView } from "@/components/tecnico/TechnicalView";
+import { StarButton } from "@/components/watchlist/StarButton";
 
 import { FinancialHistoryChart } from "./FinancialHistoryChart";
 import { ScorePanel } from "./ScorePanel";
@@ -77,8 +78,9 @@ export function CompanyPage({ ticker }: { ticker: string }) {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             {o.ticker} <span className="text-base font-normal text-muted">· {o.name}</span>
+            <StarButton ticker={o.ticker} className="text-xl" />
           </h1>
           <p className="text-[13px] text-muted">
             {o.sector ?? "—"}
