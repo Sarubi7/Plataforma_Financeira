@@ -510,3 +510,42 @@ export interface RefreshResponse {
   price_failed: string[];
   rows: number;
 }
+
+// --- Carteira Quantitativa Ótima (Fase 7) ---
+export interface OptimalHolding {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  weight_pct: number;
+  fundamental_score: number | null;
+  expected_return_pct: number;
+  risk_contribution_pct: number;
+  price: number | null;
+}
+
+export interface OptimalComparison {
+  label: string;
+  return_pct: number;
+  volatility_pct: number;
+  sharpe: number;
+}
+
+export interface OptimalPortfolio {
+  method: string;
+  lookback_days: number;
+  as_of: string | null;
+  risk_free_annual_pct: number;
+  n_pool: number;
+  n_holdings: number;
+  data_ok: boolean;
+  note: string | null;
+  methodology_version: string;
+  holdings: OptimalHolding[];
+  sector_weights: { sector: string; weight_pct: number }[];
+  expected_return_pct: number;
+  expected_volatility_pct: number;
+  expected_sharpe: number;
+  avg_correlation: number | null;
+  comparison: OptimalComparison[];
+  frontier: { volatility_pct: number; return_pct: number }[];
+}

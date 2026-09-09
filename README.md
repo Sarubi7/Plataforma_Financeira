@@ -55,7 +55,7 @@ docs/           Visão, metodologia de cálculo, planos de fase, ADRs
 
 Dashboard · Mercado · Empresas · Screener · Página da Empresa (Fundamentos,
 Valuation, Técnico) · Análise Técnica · Comparador · Carteira · Risk Center ·
-Watchlist. Ver `docs/00-visao-geral.md`.
+Watchlist · Carteira Quantitativa (V1.1). Ver `docs/00-visao-geral.md`.
 
 ## Como rodar
 

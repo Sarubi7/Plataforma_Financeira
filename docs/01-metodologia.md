@@ -164,8 +164,39 @@ Normalizado e ponderado; drawer "Como foi calculado?" mostra todos os componente
 
 ---
 
+## 16. Carteira Quantitativa Ótima
+
+Modelo quantitativo (não recomendação). Combina o filtro fundamentalista com uma
+otimização de média-variância de máxima razão de Sharpe.
+
+1. **Pool de candidatas.** Ações/units ativas que passam num filtro de qualidade
+   (lucro líquido 12m > 0, margem líquida > 0, ROE > 0, Dívida Líquida/EBITDA ≤ 4)
+   e possuem Fundamental Score. Ordenadas pelo score, ficam as 35 melhores.
+2. **Covariância (risco).** `Σ = cov(retornos diários) · 252`, com encolhimento
+   de 15% para a diagonal: `Σ* = 0,85·Σ + 0,15·diag(Σ)`.
+3. **Retorno esperado (μ).** Excesso sobre o CDI:
+   `μ_i − rf = 0,40·(m_i − rf) + 0,60·tilt_i`, onde `m_i` é a média histórica
+   anualizada encolhida 60% para a média transversal do grupo, e
+   `tilt_i = (percentil_do_score_i − 0,5)·0,10` (limites ±5% a.a.).
+   `rf` = CDI anualizado (média dos últimos 252 fatores diários). É uma
+   **estimativa**, não uma previsão.
+4. **Otimização.** `max (wᵀμ − rf)/√(wᵀΣw)` sujeito a `Σw = 1`, `0 ≤ w_i ≤ 0,15`,
+   `Σ_{i∈setor} w_i ≤ 0,30`. SLSQP com múltiplos pontos de partida. Selecionam-se
+   os maiores pesos até o alvo (8–15), reotimiza-se o subconjunto e descartam-se
+   pesos residuais (< 2%).
+5. **Contribuição ao risco.** `RC_i = w_i·(Σw)_i`, normalizada para somar 100%.
+6. **Comparações.** Mesmos ativos com pesos iguais e com mínima variância.
+7. **Fronteira eficiente.** Para uma grade de retornos-alvo, minimiza `wᵀΣw` com
+   `wᵀμ = alvo`.
+
+Custos, impostos, liquidez e rebalanceamento não são modelados. Erros de
+estimativa de μ e Σ podem ser grandes; desempenho passado não garante futuro.
+
+---
+
 ## Registro de mudanças de metodologia
 
 | Versão | Data | Mudança |
 |---|---|---|
 | 2026.1 | 2026-09-08 | Versão inicial. |
+| 2026.1 | 2026-09-08 | §16 Carteira Quantitativa Ótima (média-variância + filtro fundamentalista). |

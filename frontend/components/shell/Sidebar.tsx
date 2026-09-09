@@ -34,7 +34,7 @@ const NAV: { section: string; items: Item[] }[] = [
     items: [
       { href: "/carteira", label: "Minha Carteira", icon: "◫", ready: true },
       { href: "/risco", label: "Risk Center", icon: "⚠", ready: true },
-      { href: "/carteiras-modelo", label: "Carteiras Modelo", icon: "★" },
+      { href: "/carteiras-modelo", label: "Carteira Quantitativa", icon: "★", ready: true },
       { href: "/watchlist", label: "Watchlist", icon: "☆", ready: true },
     ],
   },

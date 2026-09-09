@@ -20,6 +20,7 @@ tratados · **L**oading · **V**azio · **R**esponsivo (desktop/tablet) · **Cl*
 | Watchlist | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Listas temáticas; movimentos no Dashboard |
 | Status dos Dados | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Última execução de cada job |
 | Metodologia | ✅ | — | — | — | — | — | — | ✅ | Página estática |
+| Carteira Quantitativa (V1.1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Máx. Sharpe + filtro fundamentalista; disclaimer forte; "criar carteira do modelo" |
 
 ## Objetivo final da V1 (§109) — o usuário consegue:
 

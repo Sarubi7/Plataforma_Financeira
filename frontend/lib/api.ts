@@ -19,6 +19,7 @@ import type {
   MarketMap,
   MarketPulse,
   Movers,
+  OptimalPortfolio,
   OverviewCard,
   RefreshResponse,
   ScoreResponse,
@@ -105,6 +106,19 @@ export const api = {
   portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),
   portfolioRisk: (id: number, window = 252) =>
     get<RiskResponse>(`/portfolios/${id}/risk?window=${window}`),
+  optimalPortfolio: (assets = 12, lookback = 504) =>
+    get<OptimalPortfolio>(`/model-portfolios/optimal?assets=${assets}&lookback=${lookback}`),
+  applyOptimalPortfolio: (body: {
+    name: string;
+    amount: number;
+    assets: number;
+    lookback: number;
+  }) =>
+    get<PortfolioSummary>("/model-portfolios/optimal/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   watchlists: () => get<WatchlistListItem[]>("/watchlists"),
   watchlist: (id: number) => get<Watchlist>(`/watchlists/${id}`),
   createWatchlist: (name: string) =>

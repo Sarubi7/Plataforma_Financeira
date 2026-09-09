@@ -9,6 +9,7 @@ httpx>=0.28
 tenacity>=9.0
 pandas>=2.2
 numpy>=2.2
+scipy>=1.14
 python-dateutil>=2.9
 APScheduler>=3.11
 beautifulsoup4>=4.12

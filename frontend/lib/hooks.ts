@@ -121,6 +121,14 @@ export function usePositionMutation(portfolioId: number) {
   };
 }
 
+export const useOptimalPortfolio = (assets: number, lookback: number) =>
+  useQuery({
+    queryKey: ["optimal-portfolio", assets, lookback],
+    queryFn: () => api.optimalPortfolio(assets, lookback),
+    staleTime: 5 * STALE,
+    retry: false,
+  });
+
 export const useWatchlists = () =>
   useQuery({ queryKey: ["watchlists"], queryFn: api.watchlists });
 

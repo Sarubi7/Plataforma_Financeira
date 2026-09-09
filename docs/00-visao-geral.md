@@ -68,15 +68,17 @@ backtest, risco avançado (EWMA/VaR/fatores), comparador 3+, otimização de car
 | **4 Carteira** | CRUD, snapshots, performance vs. IBOV/CDI, composição | ✅ concluída (single-user) |
 | **5 Risco** | RiskEngine (vol, Sharpe, drawdown, concentração, correlação, diversificação, Risk Score), Risk Center, Risk Alerts | ✅ concluída |
 | **6 Watchlist & Polimento** | Watchlists, What Changed (mercado + watchlist), scheduler completo | ✅ concluída |
+| **7 Carteira Quantitativa** | `model_portfolio` (média-variância / máx. Sharpe + filtro fundamentalista), endpoint `/model-portfolios/optimal`, página `/carteiras-modelo`, "criar carteira a partir do modelo" | ✅ concluída (V1.1) |
 
 **MVP entregue.** Cada fase seguiu: planejar → implementar → validar → testar →
-integrar. Tudo em `main`, ~78 testes de backend, `ruff` + `tsc` + `eslint` limpos.
+integrar. Tudo em `main`, ~82 testes de backend, `ruff` + `tsc` + `eslint` limpos.
 
 ### Incrementos futuros (V1.1+)
 - ITR trimestral (de-cumulação) para histórico trimestral de fundamentos
 - `BrapiProvider` (token gratuito) para as ~6 ações sem preço no Yahoo
 - Aba "Resultados/Dividendos" da empresa; contexto histórico de valuation
-- Carteiras Modelo (quantitativas); TWR com fluxo de caixa; Light mode
+- ~~Carteiras Modelo (quantitativas)~~ ✅ Fase 7; TWR com fluxo de caixa; Light mode
+- Carteiras Modelo por regra (Qualidade / Dividendos / Valor); rebalanceamento e custos na otimização
 - Notícias / Fatos Relevantes; mercado EUA; renda fixa; cripto; auth multiusuário
 
 ## Critérios de aceite (por funcionalidade)
