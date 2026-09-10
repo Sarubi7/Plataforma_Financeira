@@ -139,6 +139,7 @@ export const api = {
   watchlistMovements: () => get<WatchlistMovements>("/watchlists/movements/recent"),
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
+  refreshStatus: () => get<RefreshResponse>("/data/refresh/status"),
 };
 
 export { BASE as API_BASE };

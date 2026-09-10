@@ -5,13 +5,12 @@ from __future__ import annotations
 from datetime import datetime
 
 from fastapi import APIRouter, Depends
-from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.ingestion.refresh import refresh_all
+from app.database import SessionLocal, get_db
+from app.ingestion.refresh import run_autorefresh_in_background
 from app.models.logs import DataUpdateLog
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -28,19 +27,9 @@ class SourceStatus(BaseModel):
 
 
 class RefreshResponse(BaseModel):
-    triggered_by: str
-    started_at: datetime
-    finished_at: datetime
-    status: str
-    macro_ok: list[str]
-    macro_failed: dict[str, str]
-    index_ok: list[str]
-    index_failed: dict[str, str]
-    index_skipped: dict[str, str]
-    price_assets: int
-    price_quotes_updated: int
-    price_failed: list[str]
-    rows: int
+    status: str  # STARTED | RUNNING
+    detail: str
+    running: bool
 
 
 @router.get("/status", response_model=list[SourceStatus])
@@ -79,28 +68,49 @@ def data_status(db: Session = Depends(get_db)) -> list[SourceStatus]:
     return out
 
 
-@router.post("/refresh", response_model=RefreshResponse)
-async def refresh(db: Session = Depends(get_db)) -> RefreshResponse:
-    """Atualização incremental sob demanda (botão 'Atualizar Dados').
+def _refresh_running(db: Session) -> bool:
+    """Algum job de mercado começou e ainda não terminou."""
+    rows = db.execute(
+        select(DataUpdateLog.started_at, DataUpdateLog.finished_at)
+        .where(DataUpdateLog.entity.in_(("prices", "macro", "market_indices")))
+        .order_by(DataUpdateLog.started_at.desc())
+        .limit(3)
+    ).all()
+    return any(started and finished is None for started, finished in rows)
 
-    Fase 1: macro + índices/câmbio/commodities. Fases seguintes adicionam preços
-    do universo e recálculo incremental das métricas dependentes de preço.
-    """
-    started = datetime.now().astimezone()
-    summary = await run_in_threadpool(refresh_all, db, triggered_by="USER")
-    finished = datetime.now().astimezone()
+
+@router.get("/refresh/status", response_model=RefreshResponse)
+def refresh_status(db: Session = Depends(get_db)) -> RefreshResponse:
+    running = _refresh_running(db)
     return RefreshResponse(
-        triggered_by="USER",
-        started_at=started,
-        finished_at=finished,
-        status=summary.status,
-        macro_ok=summary.macro_ok,
-        macro_failed=summary.macro_failed,
-        index_ok=summary.index_ok,
-        index_failed=summary.index_failed,
-        index_skipped=summary.index_skipped,
-        price_assets=summary.price_assets,
-        price_quotes_updated=summary.price_quotes_updated,
-        price_failed=summary.price_failed,
-        rows=summary.rows,
+        status="RUNNING" if running else "IDLE",
+        running=running,
+        detail="Atualização em andamento." if running else "Sem atualização em andamento.",
+    )
+
+
+@router.post("/refresh", response_model=RefreshResponse, status_code=202)
+def refresh(db: Session = Depends(get_db)) -> RefreshResponse:
+    """Dispara a atualização incremental de mercado em background e retorna já.
+
+    Com o universo completo da B3 o refresh leva minutos; o front acompanha o
+    progresso por ``GET /data/status``. A primeira execução baixa o histórico
+    inteiro dos papéis novos e é bem mais demorada.
+    """
+    if _refresh_running(db):
+        return RefreshResponse(
+            status="RUNNING", running=True, detail="Já há uma atualização em andamento."
+        )
+    from app.config import settings
+
+    if settings.env == "test":  # nos testes roda síncrono (SQLite em memória)
+        from app.ingestion.refresh import refresh_all
+
+        refresh_all(db, triggered_by="USER")
+        return RefreshResponse(status="STARTED", running=False, detail="Concluída.")
+
+    run_autorefresh_in_background(SessionLocal, triggered_by="USER")
+    return RefreshResponse(
+        status="STARTED", running=True,
+        detail="Atualização iniciada. Acompanhe em Status dos Dados.",
     )

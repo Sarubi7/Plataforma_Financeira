@@ -42,6 +42,10 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000"
 
+    #: Ao iniciar, se os preços estiverem mais velhos que isto, dispara um
+    #: refresh de mercado em background (não bloqueia o boot). 0 desliga.
+    auto_refresh_on_startup_hours: float = 12.0
+
     @property
     def is_production(self) -> bool:
         return self.env == "production"

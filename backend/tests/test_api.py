@@ -31,8 +31,7 @@ def test_indicators_empty_then_populated(client, monkeypatch):
     monkeypatch.setattr("app.providers.bacen.BacenProvider.get_series", fake)
 
     r = client.post("/data/refresh")
-    assert r.status_code == 200
-    assert "SELIC_META" in r.json()["macro_ok"]
+    assert r.status_code == 202
 
     indicators = client.get("/market/indicators").json()
     codes = {i["code"] for i in indicators}

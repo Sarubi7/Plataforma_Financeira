@@ -32,7 +32,7 @@ _DISCLAIMER = (
 @router.get("/optimal", response_model=OptimalPortfolioOut)
 def optimal(
     db: Session = Depends(get_db),
-    assets: int = Query(12, ge=8, le=15, description="Número-alvo de ativos"),
+    assets: int = Query(12, ge=10, le=15, description="Número-alvo de ativos"),
     lookback: int = Query(504, ge=252, le=1260, description="Janela de histórico (pregões)"),
 ) -> OptimalPortfolioOut:
     result = build_optimal_portfolio(db, target_count=assets, lookback_days=lookback)
@@ -42,7 +42,7 @@ def optimal(
 class ApplyBody(BaseModel):
     name: str = Field("Carteira Quantitativa Ótima", max_length=120)
     amount: float = Field(..., gt=0, description="Valor total a alocar (R$)")
-    assets: int = Field(12, ge=8, le=15)
+    assets: int = Field(12, ge=10, le=15)
     lookback: int = Field(504, ge=252, le=1260)
 
 

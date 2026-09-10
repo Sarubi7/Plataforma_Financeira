@@ -169,9 +169,11 @@ Normalizado e ponderado; drawer "Como foi calculado?" mostra todos os componente
 Modelo quantitativo (não recomendação). Combina o filtro fundamentalista com uma
 otimização de média-variância de máxima razão de Sharpe.
 
-1. **Pool de candidatas.** Ações/units ativas que passam num filtro de qualidade
-   (lucro líquido 12m > 0, margem líquida > 0, ROE > 0, Dívida Líquida/EBITDA ≤ 4)
-   e possuem Fundamental Score. Ordenadas pelo score, ficam as 35 melhores.
+1. **Pool de candidatas.** Ações/units ativas com **liquidez** suficiente (volume
+   financeiro médio diário ≥ R$ 3 mi nos últimos ~60 pregões, pela mediana) que
+   passam num filtro de qualidade (lucro líquido 12m > 0, margem líquida > 0,
+   ROE > 0, Dívida Líquida/EBITDA ≤ 4) e possuem Fundamental Score. Ordenadas pelo
+   score, ficam as 40 melhores.
 2. **Covariância (risco).** `Σ = cov(retornos diários) · 252`, com encolhimento
    de 15% para a diagonal: `Σ* = 0,85·Σ + 0,15·diag(Σ)`.
 3. **Retorno esperado (μ).** Excesso sobre o CDI:
@@ -180,10 +182,12 @@ otimização de média-variância de máxima razão de Sharpe.
    `tilt_i = (percentil_do_score_i − 0,5)·0,10` (limites ±5% a.a.).
    `rf` = CDI anualizado (média dos últimos 252 fatores diários). É uma
    **estimativa**, não uma previsão.
-4. **Otimização.** `max (wᵀμ − rf)/√(wᵀΣw)` sujeito a `Σw = 1`, `0 ≤ w_i ≤ 0,15`,
-   `Σ_{i∈setor} w_i ≤ 0,30`. SLSQP com múltiplos pontos de partida. Selecionam-se
-   os maiores pesos até o alvo (8–15), reotimiza-se o subconjunto e descartam-se
-   pesos residuais (< 2%).
+4. **Seleção e otimização.** Uma 1ª otimização (sem piso) ranqueia o pool; ficam
+   os N maiores, N = alvo (10–15). A carteira final resolve
+   `max (wᵀμ − rf)/√(wᵀΣw)` sujeito a `Σw = 1`, `0,03 ≤ w_i ≤ 0,15`,
+   `Σ_{i∈setor} w_i ≤ 0,30` (SLSQP, múltiplos pontos de partida). O **piso de 3%**
+   garante a diversificação mínima e evita a concentração típica do máx. Sharpe
+   puro. Se `0,03·N > 1` o piso é relaxado para `0,9/N`.
 5. **Contribuição ao risco.** `RC_i = w_i·(Σw)_i`, normalizada para somar 100%.
 6. **Comparações.** Mesmos ativos com pesos iguais e com mínima variância.
 7. **Fronteira eficiente.** Para uma grade de retornos-alvo, minimiza `wᵀΣw` com

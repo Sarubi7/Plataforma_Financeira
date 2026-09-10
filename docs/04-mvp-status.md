@@ -46,13 +46,17 @@ Tudo com dados reais de fontes gratuitas/públicas/oficiais + cálculos próprio
 | IPCA | IBGE — API SIDRA | oficial |
 | Cadastro + demonstrações (DFP) | CVM — dados.cvm.gov.br | oficial |
 | Preços, índices, market cap | Yahoo Finance (`yfinance`) | não-oficial |
+| Universo de ações e FIIs (+ filtro de liquidez) | Fundamentus (`resultado.php`, `fii_resultado.php`) | não-oficial |
 | Indicadores fundamentalistas (bootstrap/FII/bancos) | Fundamentus | não-oficial |
+| Universo de ETFs e BDRs | curadoria (`data/seeds/etfs.csv`, `bdrs.csv`) | curado |
 | Indicadores, múltiplos, técnico, risco, scores | Cálculo interno | derivado |
 
-## Números
+## Números (após V1.1 — universo completo da B3)
 
-- ~92 ativos no universo (ações, units, ETFs, FIIs)
-- 55 empresas com fundamento calculado da CVM (8 anos de DFP cada)
-- ~350 mil barras de preço diário
-- ~78 testes de backend; `ruff` + `tsc` + `eslint` limpos
-- 8 fases, ~18 commits, tudo em `main`
+- **~865 ativos** no universo: ~400 ações/units, ~380 FIIs, ~35 ETFs, ~50 BDRs
+  (montado das fontes, com filtro de liquidez > 0)
+- 55 empresas com fundamento calculado da CVM (8 anos de DFP cada); ~350 ações
+  com indicadores do Fundamentus + Fundamental Score
+- ~2,1 milhões de barras de preço diário
+- ~85 testes de backend; `ruff` + `tsc` + `eslint` limpos
+- 9 fases (0–8), tudo em `main`

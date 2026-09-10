@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api } from "./api";
@@ -157,10 +159,30 @@ export function useWatchlistMutations() {
   };
 }
 
+/** Dispara o refresh (background no backend) e acompanha até terminar. */
 export function useRefresh() {
   const qc = useQueryClient();
-  return useMutation({
+  const trigger = useMutation({
     mutationFn: api.refresh,
-    onSuccess: () => qc.invalidateQueries(),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["refresh-status"] }),
   });
+  const status = useQuery({
+    queryKey: ["refresh-status"],
+    queryFn: api.refreshStatus,
+    refetchInterval: (q) => (q.state.data?.running || trigger.isPending ? 3000 : false),
+  });
+
+  // quando a atualização termina, revalida tudo uma vez
+  const running = trigger.isPending || Boolean(status.data?.running);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running) qc.invalidateQueries();
+    wasRunning.current = running;
+  }, [running, qc]);
+
+  return {
+    start: () => trigger.mutate(),
+    running,
+    detail: trigger.data?.detail,
+  };
 }

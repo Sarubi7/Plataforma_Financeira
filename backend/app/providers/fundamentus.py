@@ -235,6 +235,48 @@ class FundamentusProvider(FundamentalDataProvider):
             net_debt=num("Dív. Líquida"),
         )
 
+    # -- fii_resultado.php (universo de FIIs) ------------------------------
+    # Colunas: Papel, Segmento, Cotação, FFO Yield, Dividend Yield, P/VP,
+    #          Valor de Mercado, Liquidez, Qtd imóveis, Preço m2, Aluguel m2,
+    #          Cap Rate, Vacância Média, Endereço
+    def _parse_fii_table(self) -> list[list[str]]:
+        html = request("GET", _FII_RESULTADO, headers={"User-Agent": _UA}).text
+        soup = BeautifulSoup(html, "lxml")
+        table = soup.find("table")
+        if table is None:
+            raise DataNotFound("Fundamentus: tabela de FIIs não encontrada.")
+        rows = [
+            [td.get_text(strip=True) for td in tr.find_all("td")]
+            for tr in table.find_all("tr")[1:]
+        ]
+        rows = [r for r in rows if len(r) >= 8]
+        if not rows:
+            raise DataNotFound("Fundamentus: nenhum FII parseado.")
+        return rows
+
+    def list_fiis(self) -> list[tuple[str, str | None, float]]:
+        """(ticker, segmento, liquidez_diaria_R$) de todos os FIIs listados."""
+        return [(r[0].upper(), r[1] or None, _num(r[7]) or 0.0) for r in self._parse_fii_table()]
+
+    def get_fii_snapshots(self) -> dict[str, dict[str, float | None]]:
+        """ticker -> indicadores do FII (dividend_yield, pvp, price, ffo_yield, cap_rate...)."""
+        out: dict[str, dict[str, float | None]] = {}
+        for r in self._parse_fii_table():
+            fy = _num(r[3])
+            dy = _num(r[4])
+            cap = _num(r[11]) if len(r) > 11 else None
+            vac = _num(r[12]) if len(r) > 12 else None
+            out[r[0].upper()] = {
+                "price": _num(r[2]),
+                "ffo_yield": fy / 100.0 if fy is not None else None,
+                "dividend_yield": dy / 100.0 if dy is not None else None,
+                "pvp": _num(r[5]),
+                "market_cap": _num(r[6]),
+                "cap_rate": cap / 100.0 if cap is not None else None,
+                "vacancy": vac / 100.0 if vac is not None else None,
+            }
+        return out
+
     def get_all_snapshots(self, force: bool = False) -> dict[str, FundamentalSnapshot]:
         fetched = utcnow()
         return {

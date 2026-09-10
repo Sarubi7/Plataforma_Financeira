@@ -496,19 +496,9 @@ export interface DataStatusRow {
 }
 
 export interface RefreshResponse {
-  triggered_by: string;
-  started_at: string;
-  finished_at: string;
-  status: string;
-  macro_ok: string[];
-  macro_failed: Record<string, string>;
-  index_ok: string[];
-  index_failed: Record<string, string>;
-  index_skipped: Record<string, string>;
-  price_assets: number;
-  price_quotes_updated: number;
-  price_failed: string[];
-  rows: number;
+  status: string; // STARTED | RUNNING
+  detail: string;
+  running: boolean;
 }
 
 // --- Carteira Quantitativa Ótima (Fase 7) ---

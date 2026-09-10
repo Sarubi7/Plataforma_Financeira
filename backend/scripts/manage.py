@@ -78,6 +78,25 @@ def cmd_seed_assets(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_build_universe(_args: argparse.Namespace) -> int:
+    """Monta o universo completo da B3 (Fundamentus + CSVs curados de ETF/BDR)."""
+    from app.services.universe import build_universe
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = build_universe(db)
+    print(
+        f"Universo: {r.total} ativos ativos  ·  novos: {r.created}  "
+        f"reativados: {r.reactivated}  desativados: {r.deactivated}"
+    )
+    print(f"Por tipo: {json.dumps(r.by_type, ensure_ascii=False)}")
+    if r.source_failures:
+        print(f"Falhas de fonte: {r.source_failures}")
+        return 1
+    return 0
+
+
 def _tickers(args: argparse.Namespace) -> list[str] | None:
     raw = getattr(args, "tickers", None)
     return [t.strip() for t in raw.split(",") if t.strip()] if raw else None
@@ -116,6 +135,17 @@ def cmd_refresh_fundamentals(args: argparse.Namespace) -> int:
         print(f"Sem dado: {r.missing}")
     if r.failed:
         print(f"Falhas: {r.failed}")
+    return 0 if r.status != "FAILED" else 1
+
+
+def cmd_refresh_fii(_args: argparse.Namespace) -> int:
+    from app.ingestion.fii_fundamentals import refresh_fii_fundamentals
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_fii_fundamentals(db, triggered_by="USER")
+    print(f"FIIs: {r.assets}  atualizados: {r.updated}  sem dado: {len(r.missing)}  status: {r.status}")
     return 0 if r.status != "FAILED" else 1
 
 
@@ -176,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("init-db")
     sub.add_parser("seed-sources")
     sub.add_parser("seed-assets")
+    sub.add_parser("build-universe")
     sub.add_parser("providers-health")
     p_macro = sub.add_parser("refresh-macro")
     p_macro.add_argument("--full", action="store_true", help="Recarrega a série inteira")
@@ -187,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     p_fund = sub.add_parser("refresh-fundamentals")
     p_fund.add_argument("--tickers", help="Lista separada por vírgula")
     p_fund.add_argument("--no-detail", action="store_true", help="Só resultado.php (rápido)")
+    sub.add_parser("refresh-fii")
     p_cvm = sub.add_parser("refresh-cvm")
     p_cvm.add_argument("--tickers", help="Lista separada por vírgula")
     sub.add_parser("refresh-all")
@@ -197,11 +229,13 @@ def main(argv: list[str] | None = None) -> int:
         "init-db": cmd_init_db,
         "seed-sources": cmd_seed_sources,
         "seed-assets": cmd_seed_assets,
+        "build-universe": cmd_build_universe,
         "providers-health": cmd_providers_health,
         "refresh-macro": cmd_refresh_macro,
         "refresh-prices": cmd_refresh_prices,
         "refresh-asset-info": cmd_refresh_asset_info,
         "refresh-fundamentals": cmd_refresh_fundamentals,
+        "refresh-fii": cmd_refresh_fii,
         "refresh-cvm": cmd_refresh_cvm,
         "refresh-all": cmd_refresh_all,
         "run-scheduler": cmd_run_scheduler,

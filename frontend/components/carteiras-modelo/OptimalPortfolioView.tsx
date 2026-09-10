@@ -55,7 +55,7 @@ export function OptimalPortfolioView() {
             onChange={(e) => setAssets(Number(e.target.value))}
             className="rounded-md border border-border-subtle bg-inset px-3 py-1.5 text-[13px]"
           >
-            {[8, 10, 12, 14, 15].map((n) => (
+            {[10, 12, 14, 15].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>
@@ -303,9 +303,10 @@ function Methodology({ data }: { data: { methodology_version: string } }) {
       {open && (
         <div className="mt-3 space-y-2 text-[12px] leading-relaxed text-secondary">
           <p>
-            <strong>1. Pool de candidatas.</strong> Ações e units ativas que passam num filtro de
-            qualidade (lucro 12m &gt; 0, margem líquida &gt; 0, ROE &gt; 0, dívida líquida/EBITDA
-            ≤ 4) e têm Fundamental Score. Ordenadas pelo score, ficam as 35 melhores.
+            <strong>1. Pool de candidatas.</strong> Ações e units ativas com liquidez suficiente
+            (volume financeiro médio ≥ R$ 3 mi/dia) que passam num filtro de qualidade (lucro 12m
+            &gt; 0, margem líquida &gt; 0, ROE &gt; 0, dívida líquida/EBITDA ≤ 4) e têm Fundamental
+            Score. Ordenadas pelo score, ficam as 40 melhores.
           </p>
           <p>
             <strong>2. Risco (covariância).</strong> Matriz de covariância anualizada dos retornos
@@ -319,10 +320,10 @@ function Methodology({ data }: { data: { methodology_version: string } }) {
             estimativa, não uma previsão.
           </p>
           <p>
-            <strong>4. Otimização.</strong> Maximiza o Índice de Sharpe esperado (SLSQP,
-            multi-start) com pesos ≥ 0, soma 100%, teto de 15% por ativo e 30% por setor.
-            Selecionam-se os maiores pesos até o número-alvo e reotimiza-se o subconjunto,
-            descartando pesos residuais (&lt; 2%).
+            <strong>4. Otimização.</strong> Uma primeira otimização ranqueia o pool; ficam os N
+            maiores (N = número-alvo). A carteira final maximiza o Índice de Sharpe esperado
+            (SLSQP, multi-start) com soma 100%, <strong>piso de 3% e teto de 15% por ativo</strong>{" "}
+            e teto de 30% por setor — o piso garante a diversificação mínima.
           </p>
           <p>
             <strong>5. Contribuição ao risco.</strong> wᵢ·(Σw)ᵢ normalizada — quanto cada ativo

@@ -1,0 +1,51 @@
+ticker,name,sector,subsector
+AAPL34,Apple,Tecnologia,Hardware
+MSFT34,Microsoft,Tecnologia,Software
+GOGL34,Alphabet (Google),Tecnologia,Internet
+AMZO34,Amazon,Consumo Cíclico,E-commerce
+NVDC34,NVIDIA,Tecnologia,Semicondutores
+M1TA34,Meta Platforms,Tecnologia,Internet
+TSLA34,Tesla,Consumo Cíclico,Automóveis
+MSCD34,Mastercard,Serviços Financeiros,Meios de pagamento
+VISA34,Visa,Serviços Financeiros,Meios de pagamento
+JPMC34,JPMorgan Chase,Bancos,Banco
+BOAC34,Bank of America,Bancos,Banco
+WFCO34,Wells Fargo,Bancos,Banco
+COCA34,Coca-Cola,Consumo não Cíclico,Bebidas
+PEPB34,PepsiCo,Consumo não Cíclico,Bebidas
+MCDC34,McDonald's,Consumo Cíclico,Restaurantes
+WALM34,Walmart,Consumo não Cíclico,Varejo
+JNJB34,Johnson & Johnson,Saúde,Farmacêutica
+PFIZ34,Pfizer,Saúde,Farmacêutica
+MRCK34,Merck,Saúde,Farmacêutica
+ABBV34,AbbVie,Saúde,Farmacêutica
+LILY34,Eli Lilly,Saúde,Farmacêutica
+UNHH34,UnitedHealth,Saúde,Planos de saúde
+PGCO34,Procter & Gamble,Consumo não Cíclico,Higiene e limpeza
+NIKE34,Nike,Consumo Cíclico,Vestuário
+SBUB34,Starbucks,Consumo Cíclico,Restaurantes
+DISB34,Walt Disney,Consumo Cíclico,Mídia
+NFLX34,Netflix,Consumo Cíclico,Mídia
+CMCS34,Comcast,Consumo Cíclico,Mídia
+ORCL34,Oracle,Tecnologia,Software
+ITLC34,Intel,Tecnologia,Semicondutores
+A1MD34,AMD,Tecnologia,Semicondutores
+QCOM34,Qualcomm,Tecnologia,Semicondutores
+CSCO34,Cisco,Tecnologia,Hardware
+IBMB34,IBM,Tecnologia,Software
+ADBE34,Adobe,Tecnologia,Software
+PYPL34,PayPal,Serviços Financeiros,Meios de pagamento
+BABA34,Alibaba,Consumo Cíclico,E-commerce
+TSMC34,TSMC,Tecnologia,Semicondutores
+U1BE34,Uber,Tecnologia,Mobilidade
+BOEI34,Boeing,Bens Industriais,Aeroespacial
+CATP34,Caterpillar,Bens Industriais,Máquinas
+HONB34,Honeywell,Bens Industriais,Conglomerado industrial
+GEOO34,GE Aerospace,Bens Industriais,Aeroespacial
+FDXB34,FedEx,Transporte e Logística,Logística
+UPSS34,United Parcel Service,Transporte e Logística,Logística
+EXXO34,ExxonMobil,Petróleo e Gás,Petróleo integrado
+CHVX34,Chevron,Petróleo e Gás,Petróleo integrado
+BERK34,Berkshire Hathaway,Serviços Financeiros,Holding
+GSGI34,Goldman Sachs,Serviços Financeiros,Banco de investimento
+MSBR34,Morgan Stanley,Serviços Financeiros,Banco de investimento

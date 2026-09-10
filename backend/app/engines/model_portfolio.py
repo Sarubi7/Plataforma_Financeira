@@ -23,7 +23,7 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import METHODOLOGY_VERSION
@@ -40,10 +40,11 @@ from app.services.fundamentals import load_fundamentals
 
 TRADING_DAYS = 252
 
-_POOL_SIZE = 35          # candidatas por Fundamental Score (após filtro de qualidade)
+_POOL_SIZE = 40          # candidatas por Fundamental Score (após filtro de qualidade)
 _MIN_HISTORY = 200       # pregões em comum mínimos para entrar na otimização
-_MIN_WEIGHT = 0.02       # peso abaixo disso é descartado
+_MIN_ADTV = 3_000_000.0  # volume financeiro médio diário mínimo (R$), 60 pregões
 _ASSET_CAP = 0.15        # teto por ativo na carteira final
+_ASSET_FLOOR = 0.03      # piso por ativo (diversificação mínima) na carteira final
 _SECTOR_CAP = 0.30       # teto por setor
 _COV_SHRINK = 0.15       # encolhimento da covariância para a diagonal
 _HIST_SHRINK = 0.60      # encolhimento da média histórica para a média transversal
@@ -131,12 +132,15 @@ def _candidate_pool(
     )
     fund = load_fundamentals(db, [a.id for a in assets])
     latest = {r.asset_id: r for r in db.scalars(select(AssetPriceLatest))}
+    adtv = _recent_adtv(db, [a.id for a in assets])
 
     scored: list[tuple[float, Asset]] = []
     for a in assets:
         f = fund.get(a.id)
         pl = latest.get(a.id)
         if f is None or pl is None or pl.price is None or f.fundamental_score is None:
+            continue
+        if adtv.get(a.id, 0.0) < _MIN_ADTV:  # liquidez insuficiente para carteira
             continue
         if f.net_income_ttm is not None and f.net_income_ttm <= 0:
             continue
@@ -151,6 +155,29 @@ def _candidate_pool(
     scored.sort(key=lambda x: -x[0])
     pool = [a for _s, a in scored[:_POOL_SIZE]]
     return pool, fund, latest
+
+
+def _recent_adtv(db: Session, asset_ids: list[int], days: int = 60) -> dict[int, float]:
+    """Volume financeiro médio diário (close × volume) nos últimos ~``days`` pregões.
+
+    Janela ancorada na data mais recente do próprio histórico (robusto a atraso)."""
+    anchor = db.scalar(
+        select(func.max(AssetPriceHistory.date)).where(
+            AssetPriceHistory.asset_id.in_(asset_ids)
+        )
+    )
+    if anchor is None:
+        return {}
+    start = anchor - timedelta(days=int(days * 1.7) + 10)
+    rows = db.execute(
+        select(AssetPriceHistory.asset_id, AssetPriceHistory.close, AssetPriceHistory.volume)
+        .where(AssetPriceHistory.asset_id.in_(asset_ids), AssetPriceHistory.date >= start)
+    ).all()
+    agg: dict[int, list[float]] = {}
+    for aid, close, vol in rows:
+        if close and vol:
+            agg.setdefault(aid, []).append(close * vol)
+    return {aid: float(np.median(v)) for aid, v in agg.items() if v}
 
 
 def _returns_frame(db: Session, asset_ids: list[int], lookback: int) -> pd.DataFrame:
@@ -193,16 +220,18 @@ def _sector_cons(sectors: list[str | None], cap: float) -> list[dict]:
 
 def _max_sharpe(
     mu: np.ndarray, cov: np.ndarray, sectors: list[str | None], rf: float,
-    w_cap: float, sector_cap: float,
+    w_cap: float, sector_cap: float, w_floor: float = 0.0,
 ) -> np.ndarray:
     n = len(mu)
+    if w_floor * n > 1.0:  # inviável -> relaxa o piso
+        w_floor = 0.9 / n
 
     def neg_sharpe(w: np.ndarray) -> float:
         vol = float(np.sqrt(w @ cov @ w))
         return -(w @ mu - rf) / vol if vol > 1e-9 else 0.0
 
     cons = [{"type": "eq", "fun": lambda w: w.sum() - 1.0}, *_sector_cons(sectors, sector_cap)]
-    bounds = [(0.0, w_cap)] * n
+    bounds = [(w_floor, max(w_cap, w_floor))] * n
     rng = np.random.default_rng(7)
     best = None
     for k in range(_MULTISTART):
@@ -273,7 +302,7 @@ def _unavailable(rf: float, n_pool: int, lookback: int, note: str) -> OptimalPor
 def build_optimal_portfolio(
     db: Session, target_count: int = 12, lookback_days: int = 504
 ) -> OptimalPortfolio:
-    target_count = max(8, min(int(target_count), 15))
+    target_count = max(10, min(int(target_count), 15))
     lookback_days = max(252, min(int(lookback_days), 1260))
     rf = _rf_annual(db)
 
@@ -304,9 +333,10 @@ def build_optimal_portfolio(
     cov_all = _shrink_cov(rets.cov().to_numpy() * TRADING_DAYS)
     mu_all = _expected_returns(rets, scores_all, rf)
 
-    # 1ª otimização no pool inteiro, depois fixa as target_count maiores.
+    # 1ª otimização (sem piso) no pool inteiro para ranquear os nomes.
     w_pool = _max_sharpe(mu_all, cov_all, sectors_all, rf, _ASSET_CAP, _SECTOR_CAP)
-    chosen = sorted(np.argsort(-w_pool)[:target_count].tolist())
+    n_final = min(target_count, len(order))
+    chosen = sorted(np.argsort(-w_pool)[:n_final].tolist())
 
     sub_order = [order[i] for i in chosen]
     mu = mu_all[chosen]
@@ -314,16 +344,8 @@ def build_optimal_portfolio(
     sectors = [sectors_all[i] for i in chosen]
     sub_scores = scores_all[chosen]
 
-    w = _max_sharpe(mu, cov, sectors, rf, _ASSET_CAP, _SECTOR_CAP)
-
-    # descarta pesos residuais e re-otimiza uma vez no conjunto final
-    live = np.where(w >= _MIN_WEIGHT)[0]
-    if 0 < len(live) < len(chosen):
-        sub_order = [sub_order[i] for i in live]
-        mu, cov = mu[live], cov[np.ix_(live, live)]
-        sectors = [sectors[i] for i in live]
-        sub_scores = sub_scores[live]
-        w = _max_sharpe(mu, cov, sectors, rf, _ASSET_CAP, _SECTOR_CAP)
+    # otimização final: máx. Sharpe com piso de diversificação (todos os nomes entram).
+    w = _max_sharpe(mu, cov, sectors, rf, _ASSET_CAP, _SECTOR_CAP, w_floor=_ASSET_FLOOR)
 
     ret_ann, vol_ann, sharpe = _stats(w, mu, cov, rf)
 

@@ -65,6 +65,62 @@ def _derive(
     return out
 
 
+_CLASS_WORD = {"3": "ON", "4": "PN", "5": "PNA", "6": "PNB", "7": "PNC", "11": "UNT"}
+# tokens de classe/segmento que o Fundamentus cola no nome da empresa
+_NAME_TAIL = {
+    "ON", "PN", "PNA", "PNB", "PNC", "UNT", "N1", "N2", "NM", "MA", "M1",
+    "ED", "EJ", "EB", "DRN", "S/A", "SA", "S.A.", "SA.", "-",
+}
+
+
+def _clean_company_name(raw: str) -> str:
+    """'JHSF PART ON NM' -> 'JHSF Part' ; 'MARCOPOLO PN' -> 'Marcopolo'."""
+    tokens = raw.replace(",", " ").split()
+    while tokens and tokens[-1].upper() in _NAME_TAIL:
+        tokens.pop()
+    if not tokens:
+        tokens = raw.split()
+    out: list[str] = []
+    for i, tok in enumerate(tokens):
+        if i == 0 and tok.isupper() and 2 <= len(tok) <= 6:
+            out.append(tok)  # preserva sigla ("JHSF", "WEG", "CSN")
+        else:
+            out.append(tok.capitalize())
+    return " ".join(out)
+
+
+def _enrich_identity(db: Session, asset: Asset, detail: FundamentalDetail) -> None:
+    """Preenche nome do ativo e setor/subsetor da empresa quando ainda faltam.
+
+    Não sobrescreve dados curados (nome != ticker já indica curadoria ou
+    enriquecimento anterior; setor já definido é mantido)."""
+    from app.services.sector_map import map_fundamentus_sector
+
+    clean = _clean_company_name(detail.company_name) if detail.company_name else None
+
+    if clean and (not asset.name or asset.name == asset.ticker):
+        suffix = _CLASS_WORD.get(asset.ticker[4:], "")
+        asset.name = f"{clean} {suffix}".strip()
+
+    if asset.company is None:
+        return
+    comp = asset.company
+    if clean and (not comp.trade_name or comp.trade_name == _root(asset.ticker)):
+        comp.trade_name = clean
+        comp.corporate_name = comp.corporate_name or clean
+    mapped = map_fundamentus_sector(detail.sector)
+    if mapped and not comp.sector:
+        comp.sector = mapped
+        comp.segment = comp.segment or mapped
+        comp.is_financial = mapped in {"Bancos", "Serviços Financeiros"}
+    if detail.subsector and not comp.subsector:
+        comp.subsector = detail.subsector
+
+
+def _root(ticker: str) -> str:
+    return ticker[:4]
+
+
 def _apply(row: CompanyFundamentals, data: dict[str, float | None]) -> None:
     from app.models import FUNDAMENTAL_METRICS
 
@@ -133,6 +189,7 @@ def refresh_fundamentals(
 
         if detail:
             result.from_detail += 1
+            _enrich_identity(db, asset, detail)
             rec.update({k: v for k, v in detail.indicators.items() if v is not None})
             rec["market_cap"] = detail.market_cap
             rec["enterprise_value"] = detail.enterprise_value

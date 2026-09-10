@@ -23,6 +23,12 @@ async def lifespan(_app: FastAPI):
         init_db()
     with SessionLocal() as db:
         ensure_data_sources(db)
+    try:
+        from app.ingestion.refresh import maybe_autorefresh_on_startup
+
+        maybe_autorefresh_on_startup(SessionLocal)
+    except Exception:  # noqa: BLE001 — nunca impedir o boot da API
+        pass
     yield
 
 

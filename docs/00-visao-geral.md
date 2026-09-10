@@ -10,16 +10,24 @@ usuário a ir de **dado → informação → contexto → análise → insight �
 **Diferencial:** profundidade fundamentalista BR + gestão de risco de carteira +
 explicabilidade total (fonte, data, metodologia). Zero dependência de dados pagos.
 
-## Universo de ativos — em camadas (dinâmico, expansível)
+## Universo de ativos — dinâmico, construído das fontes (V1.1)
+
+O universo é **montado das fontes** (`app/services/universe.py`), não fixo em
+código. Uma ação entra se o Fundamentus a lista com liquidez > 0 ("efetivamente
+negociada"). Números aproximados (2026-09):
 
 | Camada | Conteúdo | Dados |
 |---|---|---|
-| 1 | ~50–70 ações/units não-financeiras líquidas | preço + histórico + fundamentos completos (CVM) + indicadores + Fundamental Score |
-| 2 | ~50–80 ações incl. bancos | preço + histórico + fundamentos parciais (Fundamentus + CVM) |
-| 2-FII | ~20–30 FIIs | preço + histórico + fundamentos de FII (Fundamentus) |
-| 3 | ETFs, BDRs | preço + histórico + técnico apenas |
+| 1 | ~55 ações/units não-financeiras líquidas | preço + histórico + **fundamentos próprios (CVM DFP)** + Fundamental Score |
+| 2 | **~350 ações/units** (todas as negociadas na B3, incl. bancos) | preço + histórico + fundamentos do Fundamentus + Fundamental Score |
+| FII | **~380 FIIs** (Fundamentus `fii_resultado.php`) | preço + histórico + DY / P/VP / valor de mercado |
+| ETF | ~35 ETFs (curados, `data/seeds/etfs.csv`) | preço + histórico + técnico |
+| BDR | ~50 BDRs líquidos (curados, `data/seeds/bdrs.csv`) | preço + histórico + técnico (sem fundamentos — empresas no exterior) |
 
-O número de ativos **não** é fixo em código — vem de `data/seeds/` e da tabela `assets`.
+Fontes do universo: Fundamentus (ações + FIIs, com filtro de liquidez) e CSVs
+curados de ETF/BDR. `data/seeds/assets.csv` é uma camada de **overrides** curados
+(nome, setor, tier) para os papéis do núcleo. Papéis que somem das fontes viram
+`is_active=False` / `status='DELISTED'` — a linha e o histórico ficam.
 
 ## Escopo da Versão 1
 
@@ -69,13 +77,16 @@ backtest, risco avançado (EWMA/VaR/fatores), comparador 3+, otimização de car
 | **5 Risco** | RiskEngine (vol, Sharpe, drawdown, concentração, correlação, diversificação, Risk Score), Risk Center, Risk Alerts | ✅ concluída |
 | **6 Watchlist & Polimento** | Watchlists, What Changed (mercado + watchlist), scheduler completo | ✅ concluída |
 | **7 Carteira Quantitativa** | `model_portfolio` (média-variância / máx. Sharpe + filtro fundamentalista), endpoint `/model-portfolios/optimal`, página `/carteiras-modelo`, "criar carteira a partir do modelo" | ✅ concluída (V1.1) |
+| **8 Universo completo da B3** | universo dinâmico (`build_universe`: Fundamentus ações+FIIs com filtro de liquidez + CSVs de ETF/BDR), enriquecimento de nome/setor via `detalhes.php`, mapa setorial Fundamentus→PIF, FII fundamentals, auto-refresh de preços no startup, botão "Atualizar" assíncrono | ✅ concluída (V1.1) |
 
 **MVP entregue.** Cada fase seguiu: planejar → implementar → validar → testar →
-integrar. Tudo em `main`, ~82 testes de backend, `ruff` + `tsc` + `eslint` limpos.
+integrar. Tudo em `main`, ~85 testes de backend, `ruff` + `tsc` + `eslint` limpos.
 
 ### Incrementos futuros (V1.1+)
 - ITR trimestral (de-cumulação) para histórico trimestral de fundamentos
-- `BrapiProvider` (token gratuito) para as ~6 ações sem preço no Yahoo
+- `BrapiProvider` (token gratuito) para as ~28 ações/BDRs sem preço no Yahoo
+- Cálculo próprio (CVM) para além das ~55 empresas da Camada 1 (hoje o resto usa Fundamentus)
+- FFO Yield, cap rate e vacância dos FIIs (hoje só DY / P/VP); fundamentos de BDR
 - Aba "Resultados/Dividendos" da empresa; contexto histórico de valuation
 - ~~Carteiras Modelo (quantitativas)~~ ✅ Fase 7; TWR com fluxo de caixa; Light mode
 - Carteiras Modelo por regra (Qualidade / Dividendos / Valor); rebalanceamento e custos na otimização

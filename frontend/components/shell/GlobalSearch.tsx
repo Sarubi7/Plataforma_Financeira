@@ -32,7 +32,7 @@ export function GlobalSearch() {
 
   const { data } = useQuery({
     queryKey: ["asset-search"],
-    queryFn: () => api.assets("?limit=500"),
+    queryFn: () => api.assets("?limit=1200"),
     staleTime: 5 * 60_000,
     enabled: open,
   });

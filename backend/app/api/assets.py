@@ -91,7 +91,7 @@ def list_assets(
     tier: int | None = None,
     sort: str = "ticker",
     order: str = "asc",
-    limit: int = Query(300, ge=1, le=500),
+    limit: int = Query(300, ge=1, le=1200),
     offset: int = Query(0, ge=0),
 ) -> AssetListOut:
     rows = all_rows(db)

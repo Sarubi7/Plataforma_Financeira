@@ -84,10 +84,10 @@ def test_optimal_portfolio_shape(universe):
     r = build_optimal_portfolio(universe, target_count=12, lookback_days=252)
 
     assert r.data_ok is True
-    assert 8 <= r.n_holdings <= 15
+    assert 10 <= r.n_holdings <= 15
     assert abs(sum(h.weight_pct for h in r.holdings) - 100) < 0.5
     assert all(h.weight_pct <= 15.0 + 1e-6 for h in r.holdings)
-    assert all(h.weight_pct >= 2.0 - 1e-6 for h in r.holdings)
+    assert all(h.weight_pct >= 3.0 - 0.2 for h in r.holdings)  # piso de diversificação
     # setor respeita o teto de 30%
     assert all(s["weight_pct"] <= 30.0 + 0.5 for s in r.sector_weights)
     assert r.expected_volatility_pct > 0

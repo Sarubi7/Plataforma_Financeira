@@ -57,7 +57,7 @@ const COLS: Col[] = [
 const SECTORS_ALL = "Todos os setores";
 
 export function StockExplorer() {
-  const { data, isLoading, isError, error, refetch } = useAssets("?limit=500");
+  const { data, isLoading, isError, error, refetch } = useAssets("?limit=1200");
   const [q, setQ] = useState("");
   const [sector, setSector] = useState(SECTORS_ALL);
   const [type, setType] = useState("STOCK+UNIT");
@@ -123,6 +123,7 @@ export function StockExplorer() {
           <option value="STOCK+UNIT">Ações e Units</option>
           <option value="FII">FIIs</option>
           <option value="ETF">ETFs</option>
+          <option value="BDR">BDRs</option>
           <option value="TODOS">Todos</option>
         </select>
         <span className="text-[12px] text-muted">

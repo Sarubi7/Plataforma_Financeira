@@ -1,0 +1,37 @@
+ticker,name,subsector
+BOVA11,iShares Ibovespa,Renda variável Brasil
+BOVV11,It Now IBOV,Renda variável Brasil
+PIBB11,It Now IBrX-50,Renda variável Brasil
+BOVB11,BTG Ibovespa,Renda variável Brasil
+BBOV11,Bradesco Ibovespa,Renda variável Brasil
+SMAL11,iShares Small Cap,Renda variável Brasil
+SMAC11,It Now Small Cap,Renda variável Brasil
+DIVO11,It Now IDIV (dividendos),Dividendos
+FIND11,It Now IFNC (financeiro),Setorial
+MATB11,It Now IMAT (materiais básicos),Setorial
+ISUS11,It Now ISE (sustentabilidade),ESG
+ESGB11,Bradesco ESG,ESG
+GOVE11,It Now IGCT (governança),Governança
+IVVB11,iShares S&P 500,Renda variável EUA
+SPXI11,It Now S&P 500,Renda variável EUA
+USTK11,Trend Nasdaq-100,Renda variável EUA
+NASD11,Trend Nasdaq-100,Renda variável EUA
+TECK11,iShares Nasdaq-100 Tech,Renda variável EUA
+WRLD11,Trend Ações Globais,Renda variável global
+ACWI11,iShares MSCI ACWI,Renda variável global
+XINA11,Trend China,Renda variável China
+GOLD11,Trend Ouro,Commodities
+HASH11,Hashdex Nasdaq Crypto Index,Cripto
+BITH11,Hashdex Bitcoin,Cripto
+ETHE11,Hashdex Ethereum,Cripto
+QBTC11,QR Bitcoin,Cripto
+QETH11,QR Ethereum,Cripto
+FIXA11,Trend Pré-fixado,Renda fixa
+IRFM11,It Now IRF-M (pré-fixado),Renda fixa
+IMAB11,It Now IMA-B (inflação),Renda fixa
+B5P211,It Now IMA-B 5+ (inflação),Renda fixa
+IB5M11,It Now IMA-B 5 (inflação),Renda fixa
+LFTS11,It Now LFT (pós-fixado),Renda fixa
+DEBB11,BTG Debêntures Incentivadas,Renda fixa
+JURO11,Sparta Debêntures Incentivadas,Renda fixa
+NDIV11,Trend Dividendos EUA,Dividendos EUA
