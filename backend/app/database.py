@@ -37,6 +37,9 @@ if _is_sqlite:
         cur = dbapi_conn.cursor()
         cur.execute("PRAGMA foreign_keys=ON")
         cur.execute("PRAGMA journal_mode=WAL")
+        # WAL permite 1 escritor + leitores concorrentes; o timeout evita "database
+        # is locked" quando o servidor e um script de manutenção escrevem ao mesmo tempo.
+        cur.execute("PRAGMA busy_timeout=30000")
         cur.close()
 
 

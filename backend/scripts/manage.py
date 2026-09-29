@@ -9,6 +9,7 @@ Uso:
     python -m scripts.manage refresh-prices [--full] [--tickers PETR4,VALE3]
     python -m scripts.manage refresh-asset-info
     python -m scripts.manage refresh-all
+    python -m scripts.manage atualizar-tudo     # tudo: universo+mercado+fundamentos+CVM+cap
     python -m scripts.manage run-scheduler
 """
 
@@ -145,7 +146,10 @@ def cmd_refresh_fii(_args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         ensure_data_sources(db)
         r = refresh_fii_fundamentals(db, triggered_by="USER")
-    print(f"FIIs: {r.assets}  atualizados: {r.updated}  sem dado: {len(r.missing)}  status: {r.status}")
+    print(
+        f"FIIs: {r.assets}  atualizados: {r.updated}  sem dado: {len(r.missing)}  "
+        f"status: {r.status}"
+    )
     return 0 if r.status != "FAILED" else 1
 
 
@@ -199,6 +203,64 @@ def cmd_run_scheduler(_args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
+    """Atualização completa e sob demanda: universo, mercado, fundamentos, CVM,
+    FII e market cap — nessa ordem. Pensado para rodar standalone (sem precisar
+    do backend no ar), ex.: via um atalho de duplo clique. Pode levar ~20-30 min."""
+    import time
+
+    from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
+    from app.ingestion.fundamentals import refresh_fundamentals
+    from app.ingestion.prices import refresh_asset_info
+    from app.ingestion.refresh import refresh_all
+    from app.services.universe import build_universe
+
+    init_db()
+    t0 = time.monotonic()
+
+    def _step(label: str) -> None:
+        print(f"\n[{time.monotonic() - t0:6.0f}s] {label}")
+
+    failed = False
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+
+        _step("1/5 universo (Fundamentus + ETF/BDR)…")
+        uni = build_universe(db)
+        print(f"  {uni.total} ativos ativos (+{uni.created} novos, -{uni.deactivated})")
+        if uni.source_failures:
+            print(f"  falhas: {uni.source_failures}")
+            failed = True
+
+        _step("2/5 mercado (macro + índices + preços + FII)…")
+        s = refresh_all(db, triggered_by="USER")
+        print(f"  status {s.status} — {s.rows} linhas; preços falharam: {s.price_failed}")
+        if s.status == "FAILED":
+            failed = True
+
+        _step("3/5 fundamentos (Fundamentus, indicadores + nome/setor)…")
+        f = refresh_fundamentals(db, triggered_by="USER")
+        print(f"  status {f.status} — {f.updated} atualizados, {len(f.missing)} sem dado")
+        if f.status == "FAILED":
+            failed = True
+
+        _step("4/5 CVM (cálculo próprio, Camada 1)…")
+        cvm = refresh_cvm_fundamentals(db, triggered_by="USER")
+        print(f"  status {cvm.status} — {cvm.computed} calculadas")
+        if cvm.status == "FAILED":
+            failed = True
+
+        _step("5/5 market cap + faixa 52 semanas…")
+        info = refresh_asset_info(db, triggered_by="USER")
+        print(f"  status {info.status} — {info.quotes_updated} atualizados")
+        if info.status == "FAILED":
+            failed = True
+
+    tail = " (com falhas parciais)" if failed else ""
+    _step(f"concluído em {time.monotonic() - t0:.0f}s{tail}")
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="manage")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -222,6 +284,7 @@ def main(argv: list[str] | None = None) -> int:
     p_cvm = sub.add_parser("refresh-cvm")
     p_cvm.add_argument("--tickers", help="Lista separada por vírgula")
     sub.add_parser("refresh-all")
+    sub.add_parser("atualizar-tudo")
     sub.add_parser("run-scheduler")
 
     args = parser.parse_args(argv)
@@ -238,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-fii": cmd_refresh_fii,
         "refresh-cvm": cmd_refresh_cvm,
         "refresh-all": cmd_refresh_all,
+        "atualizar-tudo": cmd_atualizar_tudo,
         "run-scheduler": cmd_run_scheduler,
     }
     return handlers[args.cmd](args)

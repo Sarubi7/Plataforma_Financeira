@@ -91,12 +91,17 @@ npm run dev                                     # app em :3000
 
 Atualização contínua:
 
-- **Botão "Atualizar dados"** na topbar — dispara o refresh de mercado em
-  segundo plano (com o universo completo leva minutos; a UI acompanha o
-  progresso). A **primeira** execução baixa o histórico inteiro dos papéis novos.
+- **Botão "Atualizar dados"** na topbar — dispara o refresh de mercado (macro,
+  índices, preços, FII) em segundo plano; a UI acompanha o progresso. Precisa do
+  backend no ar.
 - **Auto-refresh no startup** — ao subir, se os preços estiverem com mais de
   `PIF_AUTO_REFRESH_ON_STARTUP_HOURS` (padrão 12h), o backend atualiza sozinho
   em background. Defina `0` para desligar.
+- **Atalho "Atualizar Dados PIF"** — um `.bat`/atalho na área de trabalho que
+  roda `python -m scripts.manage atualizar-tudo`: universo + mercado +
+  fundamentos (Fundamentus) + CVM + market cap, nessa ordem, com log na tela.
+  Não precisa do backend rodando (fala direto com o banco); pode levar 15–30
+  min. É o "atualizar tudo" sob demanda, sem depender de agendamento.
 - **Scheduler** (opcional, processo próprio): `python -m scripts.manage run-scheduler`
   — mercado 2×/dia em dias úteis; universo + fundamentos + FII + CVM 1×/semana.
 
