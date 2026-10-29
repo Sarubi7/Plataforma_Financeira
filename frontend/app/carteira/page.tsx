@@ -29,11 +29,19 @@ export default function CarteiraPage() {
 
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight">Minha Carteira</h1>
-        <p className="text-[13px] text-muted">
-          Crie carteiras, adicione posições e acompanhe patrimônio, resultado e composição.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Minha Carteira</h1>
+          <p className="text-[13px] text-muted">
+            Crie carteiras, adicione posições e acompanhe patrimônio, resultado e composição.
+          </p>
+        </div>
+        <Link
+          href="/comparar-carteiras"
+          className="rounded-md border border-border-subtle bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-secondary hover:border-border-strong hover:text-primary"
+        >
+          ⇆ Comparar carteiras
+        </Link>
       </header>
 
       <Card className="flex flex-wrap items-end gap-3 p-4">

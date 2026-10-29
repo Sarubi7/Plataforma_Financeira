@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.services.assets import asset_sector
 
-_PERIOD_DAYS = {"1M": 21, "3M": 63, "6M": 126, "1Y": 252, "YTD": None, "MAX": None}
+_PERIOD_DAYS = {"1M": 21, "3M": 63, "6M": 126, "1Y": 252, "2Y": 504, "YTD": None, "MAX": None}
 
 
 @dataclass(slots=True)

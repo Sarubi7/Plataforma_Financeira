@@ -82,6 +82,15 @@ export const usePortfolios = () =>
 export const usePortfolio = (id: number) =>
   useQuery({ queryKey: ["portfolio", id], queryFn: () => api.portfolio(id), enabled: id > 0 });
 
+export const usePortfolioCompare = (ids: number[], window: number) =>
+  useQuery({
+    queryKey: ["portfolio-compare", ids, window],
+    queryFn: () => api.comparePortfolios(ids, window),
+    enabled: ids.length >= 2,
+    retry: false,
+    staleTime: STALE,
+  });
+
 export const usePortfolioDefault = () =>
   useQuery({ queryKey: ["portfolio-default"], queryFn: api.portfolioDefault, retry: false });
 

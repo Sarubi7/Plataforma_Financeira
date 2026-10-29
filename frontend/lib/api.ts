@@ -8,6 +8,7 @@ import type {
   FinancialHistory,
   FundamentalsResponse,
   Performance,
+  PortfolioCompare,
   PortfolioListItem,
   PortfolioSummary,
   PriceSeries,
@@ -88,6 +89,8 @@ export const api = {
   compare: (a: string, b: string) => get<CompareResponse>(`/compare?a=${a}&b=${b}`),
   portfolios: () => get<PortfolioListItem[]>("/portfolios"),
   portfolio: (id: number) => get<PortfolioSummary>(`/portfolios/${id}`),
+  comparePortfolios: (ids: number[], window: number) =>
+    get<PortfolioCompare>(`/portfolios/compare?ids=${ids.join(",")}&window=${window}`),
   portfolioDefault: () => get<PortfolioSummary>("/portfolios/default"),
   createPortfolio: (name: string) =>
     get<PortfolioSummary>("/portfolios", {

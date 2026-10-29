@@ -595,3 +595,46 @@ export interface SnapshotCompare {
   };
   same_methodology: boolean;
 }
+
+// --- Comparação de carteiras do usuário ---
+export interface CompareItem {
+  id: number;
+  name: string;
+  n_assets: number;
+  total_value: number;
+  result_pct: number | null;
+  data_sufficient: boolean;
+  note: string | null;
+  window_days: number | null;
+  as_of: string | null;
+  volatility_annual_pct: number | null;
+  return_annual_pct: number | null;
+  risk_free_annual_pct: number | null;
+  sharpe: number | null;
+  beta: number | null;
+  max_drawdown_pct: number | null;
+  top3_concentration_pct: number | null;
+  hhi: number | null;
+  n_sectors: number | null;
+  avg_correlation: number | null;
+  diversification_score: number | null;
+  risk_score: number | null;
+  risk_band: string | null;
+  period_return_pct: number | null;
+  top_holdings: { ticker: string; weight_pct: number }[];
+}
+
+export interface PortfolioCompare {
+  window: number;
+  period: string;
+  common_start: string | null;
+  as_of: string | null;
+  windows_differ: boolean;
+  items: CompareItem[];
+  benchmarks: { ibov_pct: number | null; cdi_pct: number | null };
+  /** [{date, p<id>: base 100, ibov, cdi}] */
+  series: ({ date: string } & Record<string, number | string>)[];
+  correlation: { ids: number[]; matrix: number[][] };
+  overlap: { ids: number[]; matrix: number[][] };
+  methodology: string;
+}

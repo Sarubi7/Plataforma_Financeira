@@ -79,9 +79,10 @@ backtest, risco avançado (EWMA/VaR/fatores), comparador 3+, otimização de car
 | **7 Carteira Quantitativa** | `model_portfolio` (média-variância / máx. Sharpe + filtro fundamentalista), endpoint `/model-portfolios/optimal`, página `/carteiras-modelo`, "criar carteira a partir do modelo" | ✅ concluída (V1.1) |
 | **8 Universo completo da B3** | universo dinâmico (`build_universe`: Fundamentus ações+FIIs com filtro de liquidez + CSVs de ETF/BDR), enriquecimento de nome/setor via `detalhes.php`, mapa setorial Fundamentus→PIF, FII fundamentals, auto-refresh de preços no startup, botão "Atualizar" assíncrono | ✅ concluída (V1.1) |
 | **9 Histórico da Carteira Quantitativa** | snapshots imutáveis (`model_portfolio_snapshots`), registro manual + automático a cada atualização, comparação A→B (entradas/saídas/giro), desempenho hipotético desde cada data vs IBOV/CDI, aba Histórico | ✅ concluída (V1.1) |
+| **10 Comparar Carteiras** | `GET /portfolios/compare` (2–6 carteiras: resultado, volatilidade, Sharpe, beta, drawdown, concentração, sobreposição, correlação entre carteiras), página `/comparar-carteiras` com tabela, gráfico base 100 vs IBOV/CDI e risco×retorno | ✅ concluída (V1.1) |
 
 **MVP entregue.** Cada fase seguiu: planejar → implementar → validar → testar →
-integrar. Tudo em `main`, ~91 testes de backend, `ruff` + `tsc` + `eslint` limpos.
+integrar. Tudo em `main`, ~96 testes de backend, `ruff` + `tsc` + `eslint` limpos.
 
 ### Incrementos futuros (V1.1+)
 - ITR trimestral (de-cumulação) para histórico trimestral de fundamentos

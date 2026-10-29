@@ -215,6 +215,28 @@ otimização de média-variância de máxima razão de Sharpe.
 Custos, impostos, liquidez e rebalanceamento não são modelados. Erros de
 estimativa de μ e Σ podem ser grandes; desempenho passado não garante futuro.
 
+## 17. Comparação de carteiras do usuário
+
+Não cria fórmulas novas: reaproveita Carteira (§2), Risco (§4–10, §15) e Benchmarks (§3) e
+acrescenta o **alinhamento** para a comparação ser justa.
+
+- **Risco** (`compute_risk`): volatilidade, retorno anualizado, Sharpe (vs CDI), beta (vs IBOV),
+  drawdown, concentração (top-3, HHI), setores, correlação média, Diversificação e Risk Score —
+  todos com os **pesos atuais** de cada carteira, na janela pedida (63/126/252/504 pregões).
+  Cada carteira usa o maior trecho em comum dos seus próprios ativos; `window_days` e `as_of`
+  voltam por carteira e há aviso quando a diferença é material (> 5% da janela).
+- **Desempenho**: séries hipotéticas (§2) restritas às **datas que todas as carteiras têm** e
+  rebaseadas para 100 numa **data inicial comum**; o retorno do período é último/primeiro − 1
+  sobre essa série. IBOV e CDI no mesmo recorte.
+- **Sobreposição** entre A e B = `Σ min(w_A,i ; w_B,i)` (% do patrimônio em ativos comuns, 0–100).
+- **Correlação entre carteiras**: correlação dos retornos diários das séries alinhadas
+  (mín. 20 pontos).
+- **Destaque do "melhor"** só onde faz sentido: maior é melhor (retorno, Sharpe, drawdown mais
+  próximo de 0, nº de setores, Diversificação); menor é melhor (volatilidade, top-3, HHI,
+  correlação média, Risk Score). Beta, valor e nº de ativos são neutros.
+- **Limitações**: não é rentabilidade realizada (ignora aportes, retiradas, custos e impostos) e
+  carteiras montadas a partir do próprio histórico (ex.: a Quantitativa) têm **viés de amostra**.
+
 ---
 
 ## Registro de mudanças de metodologia
@@ -223,3 +245,4 @@ estimativa de μ e Σ podem ser grandes; desempenho passado não garante futuro.
 |---|---|---|
 | 2026.1 | 2026-09-08 | Versão inicial. |
 | 2026.1 | 2026-09-08 | §16 Carteira Quantitativa Ótima (média-variância + filtro fundamentalista). |
+| 2026.1 | 2026-10-29 | §16.1 histórico de snapshots; §17 comparação de carteiras (sem mudança de fórmula). |

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -14,6 +14,7 @@ from app.models import Portfolio
 from app.schemas.portfolio import (
     CompositionOut,
     PerformanceOut,
+    PortfolioCompareOut,
     PortfolioCreate,
     PortfolioListItem,
     PortfolioPatch,
@@ -23,6 +24,7 @@ from app.schemas.portfolio import (
 )
 from app.schemas.risk import RiskOut
 from app.services import portfolio as svc
+from app.services.portfolio_compare import compare_portfolios
 
 router = APIRouter(prefix="/portfolios", tags=["portfolio"])
 
@@ -59,6 +61,26 @@ def default_portfolio(db: Session = Depends(get_db)) -> PortfolioSummaryOut:
         raise HTTPException(404, "Nenhuma carteira criada ainda.")
     default = next((p for p in portfolios if p.is_default), portfolios[0])
     return _summary_out(db, svc.get_portfolio(db, default.id))
+
+
+@router.get("/compare", response_model=PortfolioCompareOut)
+def compare(
+    ids: str = Query(..., description="ids separados por vírgula (2 a 6)"),
+    window: int = Query(252, description="janela de risco em pregões: 63, 126, 252 ou 504"),
+    db: Session = Depends(get_db),
+) -> PortfolioCompareOut:
+    """Compara resultado e risco de 2 a 6 carteiras na mesma janela (ver
+    ``services/portfolio_compare.py``). Declarada antes de ``/{portfolio_id}``."""
+    try:
+        wanted = list(dict.fromkeys(int(x) for x in ids.split(",") if x.strip()))
+    except ValueError as exc:
+        raise HTTPException(400, "ids deve ser inteiros separados por vírgula.") from exc
+    if not 2 <= len(wanted) <= 6:
+        raise HTTPException(400, "Escolha de 2 a 6 carteiras para comparar.")
+    if window not in (63, 126, 252, 504):
+        raise HTTPException(400, "window deve ser 63, 126, 252 ou 504.")
+    portfolios = [_load(db, i) for i in wanted]
+    return PortfolioCompareOut(**compare_portfolios(db, portfolios, window))
 
 
 @router.get("", response_model=list[PortfolioListItem])

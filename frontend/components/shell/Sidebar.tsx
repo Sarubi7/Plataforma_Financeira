@@ -33,6 +33,7 @@ const NAV: { section: string; items: Item[] }[] = [
     section: "Carteira",
     items: [
       { href: "/carteira", label: "Minha Carteira", icon: "◫", ready: true },
+      { href: "/comparar-carteiras", label: "Comparar Carteiras", icon: "⇆", ready: true },
       { href: "/risco", label: "Risk Center", icon: "⚠", ready: true },
       { href: "/carteiras-modelo", label: "Carteira Quantitativa", icon: "★", ready: true },
       { href: "/watchlist", label: "Watchlist", icon: "☆", ready: true },
@@ -70,7 +71,7 @@ export function Sidebar() {
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active =
-                  item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+                  item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 const content = (
                   <span
                     className={clsx(

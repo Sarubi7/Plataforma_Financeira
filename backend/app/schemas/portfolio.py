@@ -84,3 +84,61 @@ class CompositionSlice(BaseModel):
 class CompositionOut(BaseModel):
     by_asset: list[CompositionSlice]
     by_sector: list[CompositionSlice]
+
+
+# --- comparação de carteiras -------------------------------------------------
+class CompareHolding(BaseModel):
+    ticker: str
+    weight_pct: float
+
+
+class CompareItemOut(BaseModel):
+    id: int
+    name: str
+    n_assets: int
+    total_value: float
+    result_pct: float | None
+    data_sufficient: bool
+    note: str | None
+    window_days: int | None
+    as_of: date | None
+    volatility_annual_pct: float | None
+    return_annual_pct: float | None
+    risk_free_annual_pct: float | None
+    sharpe: float | None
+    beta: float | None
+    max_drawdown_pct: float | None
+    top3_concentration_pct: float | None
+    hhi: float | None
+    n_sectors: int | None
+    avg_correlation: float | None
+    diversification_score: float | None
+    risk_score: float | None
+    risk_band: str | None
+    period_return_pct: float | None
+    top_holdings: list[CompareHolding]
+
+
+class CompareBenchmarks(BaseModel):
+    ibov_pct: float | None
+    cdi_pct: float | None
+
+
+class IdMatrix(BaseModel):
+    ids: list[int]
+    matrix: list[list[float]]
+
+
+class PortfolioCompareOut(BaseModel):
+    window: int
+    period: str
+    common_start: date | None
+    as_of: date | None
+    windows_differ: bool
+    items: list[CompareItemOut]
+    benchmarks: CompareBenchmarks
+    #: [{date, p<id>: base100, ibov, cdi}] — chaves dinâmicas
+    series: list[dict]
+    correlation: IdMatrix
+    overlap: IdMatrix
+    methodology: str

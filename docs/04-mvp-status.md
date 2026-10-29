@@ -20,6 +20,7 @@ tratados · **L**oading · **V**azio · **R**esponsivo (desktop/tablet) · **Cl*
 | Watchlist | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Listas temáticas; movimentos no Dashboard |
 | Status dos Dados | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Última execução de cada job |
 | Metodologia | ✅ | — | — | — | — | — | — | ✅ | Página estática |
+| Comparar Carteiras (V1.1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | 2–6 carteiras; risco/retorno alinhados; aviso de viés de amostra |
 | Carteira Quantitativa (V1.1) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Máx. Sharpe + filtro fundamentalista; disclaimer forte; "criar carteira do modelo" |
 
 ## Objetivo final da V1 (§109) — o usuário consegue:
@@ -58,5 +59,5 @@ Tudo com dados reais de fontes gratuitas/públicas/oficiais + cálculos próprio
 - 55 empresas com fundamento calculado da CVM (8 anos de DFP cada); ~350 ações
   com indicadores do Fundamentus + Fundamental Score
 - ~2,1 milhões de barras de preço diário
-- ~91 testes de backend; `ruff` + `tsc` + `eslint` limpos
-- 10 fases (0–9), tudo em `main`
+- ~96 testes de backend; `ruff` + `tsc` + `eslint` limpos
+- 11 fases (0–10), tudo em `main`
