@@ -58,5 +58,5 @@ Tudo com dados reais de fontes gratuitas/públicas/oficiais + cálculos próprio
 - 55 empresas com fundamento calculado da CVM (8 anos de DFP cada); ~350 ações
   com indicadores do Fundamentus + Fundamental Score
 - ~2,1 milhões de barras de preço diário
-- ~85 testes de backend; `ruff` + `tsc` + `eslint` limpos
-- 9 fases (0–8), tudo em `main`
+- ~91 testes de backend; `ruff` + `tsc` + `eslint` limpos
+- 10 fases (0–9), tudo em `main`

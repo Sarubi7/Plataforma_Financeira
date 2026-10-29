@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -54,3 +54,79 @@ class OptimalPortfolioOut(BaseModel):
     avg_correlation: float | None
     comparison: list[ComparisonOut]
     frontier: list[FrontierPointOut]
+
+
+# --- histórico (snapshots) ---------------------------------------------------
+class AssetReturnOut(BaseModel):
+    ticker: str
+    weight_pct: float
+    return_pct: float
+
+
+class SnapshotPerformanceOut(BaseModel):
+    """Desempenho HIPOTÉTICO (compra e segura, pesos do snapshot) desde a data."""
+
+    days_elapsed: int
+    end_date: date | None
+    return_pct: float | None
+    ibov_pct: float | None
+    cdi_pct: float | None
+    excess_vs_ibov_pp: float | None
+    excess_vs_cdi_pp: float | None
+    coverage_pct: float
+    by_asset: list[AssetReturnOut]
+
+
+class SnapshotSummaryOut(BaseModel):
+    id: int
+    created_at: datetime
+    as_of: date
+    trigger: str
+    target_count: int
+    lookback_days: int
+    n_holdings: int
+    methodology_version: str
+    expected_return_pct: float
+    expected_volatility_pct: float
+    expected_sharpe: float
+    top_holdings: list[str]
+    performance: SnapshotPerformanceOut
+
+
+class SnapshotDetailOut(SnapshotSummaryOut):
+    portfolio: OptimalPortfolioOut
+
+
+class SnapshotCreateOut(BaseModel):
+    created: bool
+    snapshot: SnapshotSummaryOut
+
+
+class WeightChangeOut(BaseModel):
+    ticker: str
+    from_pct: float
+    to_pct: float
+    delta_pp: float
+
+
+class PositionOut(BaseModel):
+    ticker: str
+    weight_pct: float
+
+
+class CompareDeltaOut(BaseModel):
+    expected_return_pct: float | None
+    expected_volatility_pct: float | None
+    expected_sharpe: float | None
+    n_holdings: int
+
+
+class SnapshotCompareOut(BaseModel):
+    a: SnapshotSummaryOut
+    b: SnapshotSummaryOut
+    entered: list[PositionOut]
+    exited: list[PositionOut]
+    changed: list[WeightChangeOut]
+    turnover_pct: float
+    delta: CompareDeltaOut
+    same_methodology: bool

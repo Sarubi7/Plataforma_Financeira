@@ -14,7 +14,8 @@ FETCHED = datetime(2026, 9, 8, tzinfo=UTC)
 def market(db):
     seed_assets(db)
     yahoo = source_id_by_key(db, "yahoo_finance")
-    days = [date(2026, 7, 1) + timedelta(days=i) for i in range(45)]
+    # termina hoje: a API só olha os últimos 60 dias corridos a partir de date.today()
+    days = [date.today() - timedelta(days=44 - i) for i in range(45)]
     # ITUB4 sobe forte na última semana; VIVT3 estável
     for ticker, path in {
         "ITUB4": [30 + i * 0.05 for i in range(40)] + [32, 33, 34, 35, 36],

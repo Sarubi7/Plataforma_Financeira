@@ -131,6 +131,33 @@ export const useOptimalPortfolio = (assets: number, lookback: number) =>
     retry: false,
   });
 
+export const useSnapshots = () =>
+  useQuery({ queryKey: ["snapshots"], queryFn: api.snapshots, staleTime: STALE });
+
+export const useSnapshot = (id: number | null) =>
+  useQuery({
+    queryKey: ["snapshot", id],
+    queryFn: () => api.snapshot(id as number),
+    enabled: id != null,
+    staleTime: 5 * STALE,
+  });
+
+export const useSnapshotCompare = (a: number | null, b: number | null) =>
+  useQuery({
+    queryKey: ["snapshot-compare", a, b],
+    queryFn: () => api.compareSnapshots(a as number, b as number),
+    enabled: a != null && b != null && a !== b,
+    staleTime: 5 * STALE,
+  });
+
+export function useCreateSnapshot() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.createSnapshot,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["snapshots"] }),
+  });
+}
+
 export const useWatchlists = () =>
   useQuery({ queryKey: ["watchlists"], queryFn: api.watchlists });
 

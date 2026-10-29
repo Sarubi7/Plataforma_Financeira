@@ -15,7 +15,7 @@ import {
 } from "recharts";
 
 import { api } from "@/lib/api";
-import { useOptimalPortfolio } from "@/lib/hooks";
+import { useCreateSnapshot, useOptimalPortfolio } from "@/lib/hooks";
 import { fmtDate, fmtNumber, fmtPrice } from "@/lib/format";
 import { Card } from "@/components/ui/primitives";
 import { ScoreBadge } from "@/components/ui/ScoreBadge";
@@ -40,6 +40,7 @@ export function OptimalPortfolioView() {
   const [assets, setAssets] = useState(12);
   const [lookback, setLookback] = useState(504);
   const { data, isLoading, isError, error, refetch } = useOptimalPortfolio(assets, lookback);
+  const register = useCreateSnapshot();
 
   if (isLoading) return <LoadingCard rows={6} />;
   if (isError) return <ErrorState error={error} onRetry={() => refetch()} />;
@@ -80,6 +81,26 @@ export function OptimalPortfolioView() {
             ? `${data.n_holdings} ativos · pool de ${data.n_pool} candidatas · ${data.lookback_days} pregões até ${fmtDate(data.as_of)}`
             : ""}
         </p>
+        {data.data_ok && (
+          <div className="ml-auto flex items-center gap-2">
+            {register.isSuccess && (
+              <span className="text-[11px] text-muted">
+                {register.data.created
+                  ? `Registrado (#${register.data.snapshot.id}) ✓`
+                  : "Já registrado — carteira idêntica no histórico"}
+              </span>
+            )}
+            {register.isError && <span className="text-[11px] text-neg">Falha ao registrar</span>}
+            <button
+              onClick={() => register.mutate({ assets, lookback })}
+              disabled={register.isPending}
+              title="Guarda uma foto imutável desta carteira para comparar depois"
+              className="rounded-md border border-border-subtle bg-surface-2 px-3 py-1.5 text-[13px] font-medium text-secondary hover:border-border-strong hover:text-primary disabled:opacity-60"
+            >
+              {register.isPending ? "Registrando…" : "Registrar no histórico"}
+            </button>
+          </div>
+        )}
       </Card>
 
       <div className="rounded-[var(--radius-card)] border border-[var(--warn-bg)] bg-[var(--warn-bg)] px-4 py-2.5 text-[12px] leading-relaxed text-warn">

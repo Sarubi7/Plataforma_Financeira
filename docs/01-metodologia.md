@@ -193,6 +193,25 @@ otimização de média-variância de máxima razão de Sharpe.
 7. **Fronteira eficiente.** Para uma grade de retornos-alvo, minimiza `wᵀΣw` com
    `wᵀμ = alvo`.
 
+### 16.1 Histórico da carteira (snapshots)
+
+- **Registro imutável.** Cada registro guarda data-base (último pregão usado), parâmetros
+  (nº-alvo de ativos, janela), versão da metodologia, métricas esperadas, pesos e o resultado
+  completo. Append-only: sem edição nem remoção. Um registro idêntico (mesma data, parâmetros e
+  pesos — impressão digital SHA-256) não é duplicado.
+- **Quando registra.** Manualmente ("Registrar no histórico") e automaticamente ao fim de cada
+  atualização de dados (`refresh_all`, `atualizar-tudo`, scheduler), com os parâmetros padrão
+  (12 ativos, 504 pregões).
+- **Desempenho "desde então" (hipotético).** Compra e segura com os pesos do registro, do último
+  preço ajustado em/antes da data-base até o último preço disponível:
+  `R = Σ wᵢ·(Pᵢ,fim/Pᵢ,início − 1) / Σ wᵢ` (renormaliza pelos ativos com preço novo; `coverage`
+  informa a fração coberta). Comparado a IBOV (variação do índice) e CDI (produto dos fatores
+  diários no período). Sem rebalanceamento, custos ou impostos — não é rentabilidade realizada.
+- **Comparação A→B.** Entraram/saíram/mudaram de peso e giro `½·Σ|w_B − w_A|`. Aviso quando as
+  versões de metodologia diferem.
+- **Sem retroativo.** Não se reconstroem datas passadas: os fundamentos não são "point-in-time"
+  (usar os de hoje no passado seria viés de antecipação). O histórico começa no 1º registro.
+
 Custos, impostos, liquidez e rebalanceamento não são modelados. Erros de
 estimativa de μ e Σ podem ser grandes; desempenho passado não garante futuro.
 

@@ -1,4 +1,4 @@
-import { OptimalPortfolioView } from "@/components/carteiras-modelo/OptimalPortfolioView";
+import { ModelPortfolioTabs } from "@/components/carteiras-modelo/ModelPortfolioTabs";
 
 export const metadata = { title: "Carteira Quantitativa · PIF" };
 
@@ -12,7 +12,7 @@ export default function CarteirasModeloPage() {
           análise fundamentalista — 10 a 15 ativos, com metodologia exposta.
         </p>
       </header>
-      <OptimalPortfolioView />
+      <ModelPortfolioTabs />
     </div>
   );
 }

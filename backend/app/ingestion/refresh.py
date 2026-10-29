@@ -67,6 +67,15 @@ def refresh_all(db: Session, *, triggered_by: str = "USER") -> RefreshSummary:
     except Exception:  # noqa: BLE001 — snapshot não deve derrubar a atualização
         db.rollback()
 
+    # registra a carteira ótima do dia no histórico (append-only; sem duplicar)
+    try:
+        from app.services.model_portfolio_history import auto_snapshot
+
+        auto_snapshot(db)
+    except Exception:  # noqa: BLE001 — histórico não deve derrubar a atualização
+        log.exception("auto_snapshot da carteira ótima falhou")
+        db.rollback()
+
     return RefreshSummary(
         macro_ok=macro_result.ok,
         macro_failed=macro_result.failed,

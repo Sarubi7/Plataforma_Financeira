@@ -20,6 +20,9 @@ import type {
   MarketPulse,
   Movers,
   OptimalPortfolio,
+  SnapshotCompare,
+  SnapshotDetail,
+  SnapshotSummary,
   OverviewCard,
   RefreshResponse,
   ScoreResponse,
@@ -115,6 +118,16 @@ export const api = {
     lookback: number;
   }) =>
     get<PortfolioSummary>("/model-portfolios/optimal/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  snapshots: () => get<SnapshotSummary[]>("/model-portfolios/snapshots"),
+  snapshot: (id: number) => get<SnapshotDetail>(`/model-portfolios/snapshots/${id}`),
+  compareSnapshots: (a: number, b: number) =>
+    get<SnapshotCompare>(`/model-portfolios/snapshots/compare?a=${a}&b=${b}`),
+  createSnapshot: (body: { assets: number; lookback: number }) =>
+    get<{ created: boolean; snapshot: SnapshotSummary }>("/model-portfolios/snapshots", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

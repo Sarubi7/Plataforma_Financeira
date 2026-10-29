@@ -539,3 +539,59 @@ export interface OptimalPortfolio {
   comparison: OptimalComparison[];
   frontier: { volatility_pct: number; return_pct: number }[];
 }
+
+// --- Histórico da Carteira Quantitativa (snapshots imutáveis) ---
+export interface AssetReturn {
+  ticker: string;
+  weight_pct: number;
+  return_pct: number;
+}
+
+/** Desempenho HIPOTÉTICO (compra e segura, pesos do snapshot) desde a data. */
+export interface SnapshotPerformance {
+  days_elapsed: number;
+  end_date: string | null;
+  return_pct: number | null;
+  ibov_pct: number | null;
+  cdi_pct: number | null;
+  excess_vs_ibov_pp: number | null;
+  excess_vs_cdi_pp: number | null;
+  coverage_pct: number;
+  by_asset: AssetReturn[];
+}
+
+export interface SnapshotSummary {
+  id: number;
+  created_at: string;
+  as_of: string;
+  trigger: "MANUAL" | "AUTO" | string;
+  target_count: number;
+  lookback_days: number;
+  n_holdings: number;
+  methodology_version: string;
+  expected_return_pct: number;
+  expected_volatility_pct: number;
+  expected_sharpe: number;
+  top_holdings: string[];
+  performance: SnapshotPerformance;
+}
+
+export interface SnapshotDetail extends SnapshotSummary {
+  portfolio: OptimalPortfolio;
+}
+
+export interface SnapshotCompare {
+  a: SnapshotSummary;
+  b: SnapshotSummary;
+  entered: { ticker: string; weight_pct: number }[];
+  exited: { ticker: string; weight_pct: number }[];
+  changed: { ticker: string; from_pct: number; to_pct: number; delta_pp: number }[];
+  turnover_pct: number;
+  delta: {
+    expected_return_pct: number | null;
+    expected_volatility_pct: number | null;
+    expected_sharpe: number | null;
+    n_holdings: number;
+  };
+  same_methodology: boolean;
+}

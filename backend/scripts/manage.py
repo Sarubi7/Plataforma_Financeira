@@ -225,36 +225,46 @@ def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         ensure_data_sources(db)
 
-        _step("1/5 universo (Fundamentus + ETF/BDR)…")
+        _step("1/6 universo (Fundamentus + ETF/BDR)…")
         uni = build_universe(db)
         print(f"  {uni.total} ativos ativos (+{uni.created} novos, -{uni.deactivated})")
         if uni.source_failures:
             print(f"  falhas: {uni.source_failures}")
             failed = True
 
-        _step("2/5 mercado (macro + índices + preços + FII)…")
+        _step("2/6 mercado (macro + índices + preços + FII)…")
         s = refresh_all(db, triggered_by="USER")
         print(f"  status {s.status} — {s.rows} linhas; preços falharam: {s.price_failed}")
         if s.status == "FAILED":
             failed = True
 
-        _step("3/5 fundamentos (Fundamentus, indicadores + nome/setor)…")
+        _step("3/6 fundamentos (Fundamentus, indicadores + nome/setor)…")
         f = refresh_fundamentals(db, triggered_by="USER")
         print(f"  status {f.status} — {f.updated} atualizados, {len(f.missing)} sem dado")
         if f.status == "FAILED":
             failed = True
 
-        _step("4/5 CVM (cálculo próprio, Camada 1)…")
+        _step("4/6 CVM (cálculo próprio, Camada 1)…")
         cvm = refresh_cvm_fundamentals(db, triggered_by="USER")
         print(f"  status {cvm.status} — {cvm.computed} calculadas")
         if cvm.status == "FAILED":
             failed = True
 
-        _step("5/5 market cap + faixa 52 semanas…")
+        _step("5/6 market cap + faixa 52 semanas…")
         info = refresh_asset_info(db, triggered_by="USER")
         print(f"  status {info.status} — {info.quotes_updated} atualizados")
         if info.status == "FAILED":
             failed = True
+
+        _step("6/6 carteira quantitativa ótima (registro no histórico)…")
+        from app.services.model_portfolio_history import auto_snapshot
+
+        try:
+            snap = auto_snapshot(db)
+            print("  sem dados suficientes" if snap is None else
+                  f"  snapshot #{snap.id} — {snap.as_of}, {snap.n_holdings} ativos")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  falhou: {exc}")
 
     tail = " (com falhas parciais)" if failed else ""
     _step(f"concluído em {time.monotonic() - t0:.0f}s{tail}")

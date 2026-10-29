@@ -181,7 +181,13 @@ def _recent_adtv(db: Session, asset_ids: list[int], days: int = 60) -> dict[int,
 
 
 def _returns_frame(db: Session, asset_ids: list[int], lookback: int) -> pd.DataFrame:
-    start = date.today() - timedelta(days=int(lookback * 1.9) + 45)
+    # janela ancorada no último preço do próprio histórico (robusto a dados atrasados)
+    anchor = db.scalar(
+        select(func.max(AssetPriceHistory.date)).where(AssetPriceHistory.asset_id.in_(asset_ids))
+    )
+    if anchor is None:
+        return pd.DataFrame()
+    start = anchor - timedelta(days=int(lookback * 1.9) + 45)
     rows = db.execute(
         select(AssetPriceHistory.asset_id, AssetPriceHistory.date, AssetPriceHistory.adj_close)
         .where(AssetPriceHistory.asset_id.in_(asset_ids), AssetPriceHistory.date >= start)
