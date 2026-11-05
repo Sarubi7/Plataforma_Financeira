@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import CompanyFundamentals
+from app.models.fundamentals import FUNDAMENTAL_METRICS
 
 # Preferência de fonte: cálculo próprio (CVM) antes do Fundamentus.
 SOURCE_PRIORITY = ["internal_calc", "fundamentus"]
@@ -54,8 +55,9 @@ METRIC_META: dict[str, tuple[str, str]] = {
 }
 
 
-def load_fundamentals(db: Session, asset_ids: Iterable[int]) -> dict[int, CompanyFundamentals]:
-    """Melhor linha de fundamentos por ativo (respeitando SOURCE_PRIORITY)."""
+def _group_by_asset(
+    db: Session, asset_ids: Iterable[int]
+) -> dict[int, dict[str, CompanyFundamentals]]:
     ids = list(asset_ids)
     if not ids:
         return {}
@@ -65,16 +67,63 @@ def load_fundamentals(db: Session, asset_ids: Iterable[int]) -> dict[int, Compan
     by_asset: dict[int, dict[str, CompanyFundamentals]] = {}
     for r in rows:
         by_asset.setdefault(r.asset_id, {})[r.source_key] = r
+    return by_asset
 
-    out: dict[int, CompanyFundamentals] = {}
-    for aid, per_source in by_asset.items():
-        for key in SOURCE_PRIORITY:
-            if key in per_source:
-                out[aid] = per_source[key]
+
+def _primary_row(per_source: dict[str, CompanyFundamentals]) -> CompanyFundamentals:
+    """Linha "dona" dos metadados (confiança, fundamental_score) — a de maior
+    prioridade (SOURCE_PRIORITY), para quem for persistir algo derivado."""
+    for key in SOURCE_PRIORITY:
+        if key in per_source:
+            return per_source[key]
+    return next(iter(per_source.values()))
+
+
+def _merge(per_source: dict[str, CompanyFundamentals]) -> CompanyFundamentals:
+    """Linha de leitura: cada métrica vem da fonte de maior prioridade que a tiver.
+
+    ``internal_calc`` (cálculo próprio via CVM) não deriva múltiplos de mercado como
+    P/L ou Dividend Yield — dependem de preço e proventos, fora do escopo das
+    demonstrações financeiras (ver app/engines/fundamental_data.py:compute_indicators).
+    Sem esse fallback campo a campo, qualquer empresa com linha internal_calc perdia
+    esses indicadores mesmo quando o Fundamentus os tinha. Retorna um objeto
+    transitório (nunca adicionado à sessão) para não sobrescrever a linha original.
+    """
+    primary = _primary_row(per_source)
+    if len(per_source) == 1:
+        return primary
+    ordered = [per_source[k] for k in SOURCE_PRIORITY if k in per_source]
+    ordered += [r for k, r in per_source.items() if k not in SOURCE_PRIORITY]
+
+    merged = CompanyFundamentals(asset_id=primary.asset_id, source_key=primary.source_key)
+    merged.source_id = primary.source_id
+    merged.ref_date = primary.ref_date
+    merged.fetched_at = primary.fetched_at
+    merged.confidence = primary.confidence
+    merged.methodology_version = primary.methodology_version
+    merged.fundamental_score = primary.fundamental_score
+    merged.score_components = primary.score_components
+    for m in FUNDAMENTAL_METRICS:
+        value = None
+        for row in ordered:
+            value = getattr(row, m)
+            if value is not None:
                 break
-        else:
-            out[aid] = next(iter(per_source.values()))
-    return out
+        setattr(merged, m, value)
+    return merged
+
+
+def load_fundamentals(db: Session, asset_ids: Iterable[int]) -> dict[int, CompanyFundamentals]:
+    """Fundamentos por ativo para leitura/exibição — mesclados campo a campo (ver _merge)."""
+    return {aid: _merge(per_source) for aid, per_source in _group_by_asset(db, asset_ids).items()}
+
+
+def load_primary_fundamentals(
+    db: Session, asset_ids: Iterable[int]
+) -> dict[int, CompanyFundamentals]:
+    """Linha real (rastreada pela sessão, respeitando SOURCE_PRIORITY) por ativo —
+    para persistir campos derivados (ex.: fundamental_score) na fonte certa."""
+    return {aid: _primary_row(per_source) for aid, per_source in _group_by_asset(db, asset_ids).items()}
 
 
 def metric(key: str, value: float | None) -> dict:

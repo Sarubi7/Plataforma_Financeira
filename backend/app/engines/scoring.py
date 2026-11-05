@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from app.config import METHODOLOGY_VERSION
 from app.models import Asset
 from app.models.base import utcnow
-from app.services.fundamentals import load_fundamentals
+from app.services.fundamentals import load_fundamentals, load_primary_fundamentals
 
 # pilar -> (peso, [(métrica, invertida?)])
 PILLARS: dict[str, tuple[float, list[tuple[str, bool]]]] = {
@@ -40,9 +40,12 @@ def _percentiles(values: dict[int, float]) -> dict[int, float]:
 
 def compute_fundamental_scores(db: Session) -> int:
     assets = list(db.scalars(select(Asset).where(Asset.is_active.is_(True))))
-    fund = load_fundamentals(db, [a.id for a in assets])
+    asset_ids = [a.id for a in assets]
+    fund = load_fundamentals(db, asset_ids)
     if not fund:
         return 0
+    # fund (mesclado) é só leitura — o score é gravado na linha real da fonte primária.
+    primary = load_primary_fundamentals(db, asset_ids)
 
     # percentis por métrica
     all_metrics = {m for _, metrics in PILLARS.values() for m, _ in metrics}
@@ -79,8 +82,9 @@ def compute_fundamental_scores(db: Session) -> int:
             weight_used += weight
 
         score = round(weighted_sum / weight_used, 1) if weight_used else None
-        f.fundamental_score = score
-        f.score_components = {
+        row = primary[aid]
+        row.fundamental_score = score
+        row.score_components = {
             "methodology_version": METHODOLOGY_VERSION,
             "computed_at": utcnow().isoformat(),
             "components": components,

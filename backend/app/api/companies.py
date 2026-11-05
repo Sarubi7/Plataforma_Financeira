@@ -119,7 +119,10 @@ def company_fundamentals(ticker: str, db: Session = Depends(get_db)) -> Fundamen
         methodology_version=f.methodology_version,
         is_internal=is_internal,
         note=(
-            None
+            "Rentabilidade, crescimento e endividamento são cálculo próprio a partir das "
+            "demonstrações da CVM. Múltiplos de mercado (P/L, P/VP, Dividend Yield etc., "
+            "quando exibidos) vêm do Fundamentus — dependem de preço e proventos, fora do "
+            "escopo desse cálculo."
             if is_internal
             else "Indicadores calculados pela fonte (Fundamentus). O cálculo próprio "
             "a partir das demonstrações da CVM chega para a Camada 1."
