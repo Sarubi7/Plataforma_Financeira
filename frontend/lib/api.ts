@@ -224,6 +224,8 @@ export const api = {
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
   refreshStatus: () => get<RefreshResponse>("/data/refresh/status"),
+  refreshFull: () => get<RefreshResponse>("/data/refresh/full", { method: "POST" }),
+  refreshFullStatus: () => get<RefreshResponse>("/data/refresh/full/status"),
   previewExternalImport: (url: string) =>
     get<PreviewImportResult>("/external-portfolios/preview", {
       method: "POST",

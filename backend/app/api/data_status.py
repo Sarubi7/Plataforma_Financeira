@@ -10,7 +10,11 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal, get_db
-from app.ingestion.refresh import run_autorefresh_in_background
+from app.ingestion.refresh import (
+    full_refresh_running,
+    run_autorefresh_in_background,
+    run_full_refresh_in_background,
+)
 from app.models.logs import DataUpdateLog
 
 router = APIRouter(prefix="/data", tags=["data"])
@@ -113,4 +117,41 @@ def refresh(db: Session = Depends(get_db)) -> RefreshResponse:
     return RefreshResponse(
         status="STARTED", running=True,
         detail="Atualização iniciada. Acompanhe em Status dos Dados.",
+    )
+
+
+@router.get("/refresh/full/status", response_model=RefreshResponse)
+def refresh_full_status() -> RefreshResponse:
+    running = full_refresh_running()
+    return RefreshResponse(
+        status="RUNNING" if running else "IDLE",
+        running=running,
+        detail="Atualização completa em andamento." if running else "Sem atualização em andamento.",
+    )
+
+
+@router.post("/refresh/full", response_model=RefreshResponse, status_code=202)
+def refresh_full(db: Session = Depends(get_db)) -> RefreshResponse:
+    """Dispara a atualização completa (universo, mercado, fundamentos, CVM,
+    market cap, valor justo, consenso e Dividend Yield de BDR/ETF) em background.
+
+    Bem mais lenta que ``POST /data/refresh`` (~25-35 min, 1 requisição por ativo
+    em alguns passos) — pensada para rodar sob demanda, não todo dia.
+    """
+    if full_refresh_running():
+        return RefreshResponse(
+            status="RUNNING", running=True, detail="Já há uma atualização completa em andamento."
+        )
+    from app.config import settings
+
+    if settings.env == "test":  # nos testes roda síncrono (SQLite em memória)
+        from app.ingestion.refresh import run_full_refresh
+
+        run_full_refresh(db, triggered_by="USER")
+        return RefreshResponse(status="STARTED", running=False, detail="Concluída.")
+
+    run_full_refresh_in_background(SessionLocal, triggered_by="USER")
+    return RefreshResponse(
+        status="STARTED", running=True,
+        detail="Atualização completa iniciada (~25-35 min). Acompanhe em Status dos Dados.",
     )

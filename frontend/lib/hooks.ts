@@ -358,6 +358,35 @@ export function useRefresh() {
   };
 }
 
+/** Dispara a atualização completa (universo, fundamentos, CVM, valor justo,
+ * consenso, DY de BDR/ETF...) — bem mais lenta que useRefresh (~25-35 min),
+ * por isso o intervalo de verificação é mais espaçado. */
+export function useFullRefresh() {
+  const qc = useQueryClient();
+  const trigger = useMutation({
+    mutationFn: api.refreshFull,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["full-refresh-status"] }),
+  });
+  const status = useQuery({
+    queryKey: ["full-refresh-status"],
+    queryFn: api.refreshFullStatus,
+    refetchInterval: (q) => (q.state.data?.running || trigger.isPending ? 10_000 : false),
+  });
+
+  const running = trigger.isPending || Boolean(status.data?.running);
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (wasRunning.current && !running) qc.invalidateQueries();
+    wasRunning.current = running;
+  }, [running, qc]);
+
+  return {
+    start: () => trigger.mutate(),
+    running,
+    detail: trigger.data?.detail,
+  };
+}
+
 export const useExternalPortfolios = () =>
   useQuery({ queryKey: ["external-portfolios"], queryFn: api.externalPortfolios });
 

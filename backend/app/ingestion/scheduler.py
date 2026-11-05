@@ -47,6 +47,7 @@ def job_refresh_fundamentals() -> None:
     from app.ingestion.fundamentals import refresh_fundamentals
     from app.ingestion.prices import refresh_asset_info
     from app.ingestion.valuation import refresh_valuation
+    from app.ingestion.yahoo_fundamentals import refresh_bdr_etf_dividend_yield
     from app.services.universe import build_universe
 
     with SessionLocal() as db:
@@ -58,9 +59,11 @@ def job_refresh_fundamentals() -> None:
         cvm = refresh_cvm_fundamentals(db, triggered_by="SCHEDULE")
         val = refresh_valuation(db, triggered_by="SCHEDULE")
         cons = refresh_consensus(db, triggered_by="SCHEDULE")
+        yf_fund = refresh_bdr_etf_dividend_yield(db, triggered_by="SCHEDULE")
     log.info(
         "scheduler: universo=%d (+%d) · fundamentus=%s (%d) · fii=%s (%d) · "
-        "market_cap=%d · cvm=%s (%d) · valuation=%s (%d) · consensus=%s (%d)",
+        "market_cap=%d · cvm=%s (%d) · valuation=%s (%d) · consensus=%s (%d) · "
+        "bdr_etf_dy=%s (%d)",
         uni.total,
         uni.created,
         f.status,
@@ -74,6 +77,8 @@ def job_refresh_fundamentals() -> None:
         val.computed,
         cons.status,
         cons.computed,
+        yf_fund.status,
+        yf_fund.updated,
     )
 
 

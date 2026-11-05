@@ -2,7 +2,7 @@
 
 import { clsx } from "clsx";
 
-import { useDataStatus } from "@/lib/hooks";
+import { useDataStatus, useFullRefresh } from "@/lib/hooks";
 import { fmtDateTime } from "@/lib/format";
 import { Card } from "@/components/ui/primitives";
 import { EmptyState, ErrorState, LoadingCard } from "@/components/ui/states";
@@ -14,6 +14,10 @@ const LABEL: Record<string, string> = {
   asset_info: "Valor de mercado (Yahoo)",
   fundamentals: "Fundamentos (Fundamentus)",
   fundamentals_cvm: "Fundamentos oficiais (CVM)",
+  fii_fundamentals: "Fundamentos de FIIs",
+  company_valuation: "Valor justo (Graham, DCF, múltiplos)",
+  analyst_consensus: "Consenso de analistas",
+  yahoo_fundamentals: "Dividend Yield de BDR/ETF (Yahoo)",
 };
 
 function StatusTag({ status }: { status: string }) {
@@ -40,14 +44,38 @@ function StatusTag({ status }: { status: string }) {
 
 export default function DataStatusPage() {
   const { data, isLoading, isError, error, refetch } = useDataStatus();
+  const fullRefresh = useFullRefresh();
 
   return (
     <div className="space-y-4">
-      <header>
-        <h1 className="text-xl font-semibold tracking-tight">Status dos dados</h1>
-        <p className="text-[13px] text-muted">
-          Última execução de cada rotina de coleta. Transparência sobre o que está atualizado.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight">Status dos dados</h1>
+          <p className="text-[13px] text-muted">
+            Última execução de cada rotina de coleta. Transparência sobre o que está atualizado.
+          </p>
+        </div>
+        <div className="text-right">
+          <button
+            onClick={() => fullRefresh.start()}
+            disabled={fullRefresh.running}
+            title="Universo, fundamentos (Fundamentus), CVM, market cap, valor justo, consenso e Dividend Yield de BDR/ETF — leva ~25-35 min"
+            className={clsx(
+              "flex items-center gap-2 rounded-md border px-3 py-1.5 text-[13px] font-medium transition-colors",
+              fullRefresh.running
+                ? "border-border-subtle text-muted"
+                : "border-border-strong text-secondary hover:text-primary",
+            )}
+          >
+            <span className={clsx("text-base leading-none", fullRefresh.running && "animate-spin")}>
+              ⟳
+            </span>
+            {fullRefresh.running ? "Atualização completa em andamento…" : "Atualização completa"}
+          </button>
+          <p className="mt-1 text-[11px] text-muted">
+            Fundamentos, CVM, valor justo, consenso e DY de BDR/ETF — ~25-35 min
+          </p>
+        </div>
       </header>
 
       <Card className="overflow-hidden">
