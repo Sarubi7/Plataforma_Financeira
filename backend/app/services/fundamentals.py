@@ -10,8 +10,9 @@ from sqlalchemy.orm import Session
 from app.models import CompanyFundamentals
 from app.models.fundamentals import FUNDAMENTAL_METRICS
 
-# Preferência de fonte: cálculo próprio (CVM) antes do Fundamentus.
-SOURCE_PRIORITY = ["internal_calc", "fundamentus"]
+# Preferência de fonte: cálculo próprio (CVM) > Fundamentus > Yahoo Finance (só
+# preenche BDR/ETF, que os dois primeiros não cobrem — ver ingestion/yahoo_fundamentals.py).
+SOURCE_PRIORITY = ["internal_calc", "fundamentus", "yahoo_finance"]
 
 # key -> (rótulo, unidade). unidade: pct | ratio | x | currency | shares | price
 METRIC_META: dict[str, tuple[str, str]] = {

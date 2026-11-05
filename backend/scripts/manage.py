@@ -10,8 +10,9 @@ Uso:
     python -m scripts.manage refresh-asset-info
     python -m scripts.manage refresh-valuation [--tickers PETR4,VALE3]
     python -m scripts.manage refresh-consensus [--tickers PETR4,VALE3]
+    python -m scripts.manage refresh-yahoo-fundamentals  # Dividend Yield de BDR/ETF
     python -m scripts.manage refresh-all
-    python -m scripts.manage atualizar-tudo     # universo+mercado+fundamentos+CVM+cap+consenso
+    python -m scripts.manage atualizar-tudo     # universo+mercado+fundamentos+CVM+cap+consenso+DY BDR/ETF
     python -m scripts.manage run-scheduler
 """
 
@@ -155,6 +156,20 @@ def cmd_refresh_fii(_args: argparse.Namespace) -> int:
     return 0 if r.status != "FAILED" else 1
 
 
+def cmd_refresh_yahoo_fundamentals(_args: argparse.Namespace) -> int:
+    from app.ingestion.yahoo_fundamentals import refresh_bdr_etf_dividend_yield
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_bdr_etf_dividend_yield(db, triggered_by="USER")
+    print(
+        f"BDR/ETF: {r.assets}  atualizados: {r.updated}  sem dado: {len(r.missing)}  "
+        f"status: {r.status}"
+    )
+    return 0 if r.status != "FAILED" else 1
+
+
 def cmd_refresh_cvm(args: argparse.Namespace) -> int:
     from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
 
@@ -239,9 +254,9 @@ def cmd_run_scheduler(_args: argparse.Namespace) -> int:
 
 def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
     """Atualização completa e sob demanda: universo, mercado, fundamentos, CVM,
-    FII, market cap e valuation — nessa ordem. Pensado para rodar standalone
-    (sem precisar do backend no ar), ex.: via um atalho de duplo clique. Pode
-    levar ~25-35 min."""
+    market cap, valor justo, consenso e dividend yield de BDR/ETF — nessa ordem.
+    Pensado para rodar standalone (sem precisar do backend no ar), ex.: via um
+    atalho de duplo clique. Pode levar ~25-35 min."""
     import time
 
     from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
@@ -261,44 +276,44 @@ def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
     with SessionLocal() as db:
         ensure_data_sources(db)
 
-        _step("1/6 universo (Fundamentus + ETF/BDR)…")
+        _step("1/9 universo (Fundamentus + ETF/BDR)…")
         uni = build_universe(db)
         print(f"  {uni.total} ativos ativos (+{uni.created} novos, -{uni.deactivated})")
         if uni.source_failures:
             print(f"  falhas: {uni.source_failures}")
             failed = True
 
-        _step("2/6 mercado (macro + índices + preços + FII)…")
+        _step("2/9 mercado (macro + índices + preços + FII)…")
         s = refresh_all(db, triggered_by="USER")
         print(f"  status {s.status} — {s.rows} linhas; preços falharam: {s.price_failed}")
         if s.status == "FAILED":
             failed = True
 
-        _step("3/6 fundamentos (Fundamentus, indicadores + nome/setor)…")
+        _step("3/9 fundamentos (Fundamentus, indicadores + nome/setor)…")
         f = refresh_fundamentals(db, triggered_by="USER")
         print(f"  status {f.status} — {f.updated} atualizados, {len(f.missing)} sem dado")
         if f.status == "FAILED":
             failed = True
 
-        _step("4/6 CVM (cálculo próprio, Camada 1)…")
+        _step("4/9 CVM (cálculo próprio, Camada 1)…")
         cvm = refresh_cvm_fundamentals(db, triggered_by="USER")
         print(f"  status {cvm.status} — {cvm.computed} calculadas")
         if cvm.status == "FAILED":
             failed = True
 
-        _step("5/8 market cap + faixa 52 semanas…")
+        _step("5/9 market cap + faixa 52 semanas…")
         info = refresh_asset_info(db, triggered_by="USER")
         print(f"  status {info.status} — {info.quotes_updated} atualizados")
         if info.status == "FAILED":
             failed = True
 
-        _step("6/8 valor justo (Graham, DCF, múltiplos, margem de segurança)…")
+        _step("6/9 valor justo (Graham, DCF, múltiplos, margem de segurança)…")
         val = refresh_valuation(db, triggered_by="USER")
         print(f"  status {val.status} — {val.computed} calculados, {len(val.missing)} sem dado")
         if val.status == "FAILED":
             failed = True
 
-        _step("7/8 consenso de mercado (preço-alvo e recomendações, Yahoo Finance)…")
+        _step("7/9 consenso de mercado (preço-alvo e recomendações, Yahoo Finance)…")
         from app.ingestion.consensus import refresh_consensus
 
         cons = refresh_consensus(db, triggered_by="USER")
@@ -306,7 +321,18 @@ def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
         if cons.status == "FAILED":
             failed = True
 
-        _step("8/8 carteira quantitativa ótima (rebalanceia a carteira-referência)…")
+        _step("8/9 dividend yield de BDR/ETF (Yahoo Finance)…")
+        from app.ingestion.yahoo_fundamentals import refresh_bdr_etf_dividend_yield
+
+        yf_fund = refresh_bdr_etf_dividend_yield(db, triggered_by="USER")
+        print(
+            f"  status {yf_fund.status} — {yf_fund.updated} atualizados, "
+            f"{len(yf_fund.missing)} sem dado"
+        )
+        if yf_fund.status == "FAILED":
+            failed = True
+
+        _step("9/9 carteira quantitativa ótima (rebalanceia a carteira-referência)…")
         from app.services.model_portfolio_history import sync_optimal_benchmark
 
         try:
@@ -351,6 +377,7 @@ def main(argv: list[str] | None = None) -> int:
     p_val.add_argument("--tickers", help="Lista separada por vírgula")
     p_cons = sub.add_parser("refresh-consensus")
     p_cons.add_argument("--tickers", help="Lista separada por vírgula")
+    sub.add_parser("refresh-yahoo-fundamentals")
     sub.add_parser("refresh-all")
     sub.add_parser("atualizar-tudo")
     sub.add_parser("run-scheduler")
@@ -370,6 +397,7 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-cvm": cmd_refresh_cvm,
         "refresh-valuation": cmd_refresh_valuation,
         "refresh-consensus": cmd_refresh_consensus,
+        "refresh-yahoo-fundamentals": cmd_refresh_yahoo_fundamentals,
         "refresh-all": cmd_refresh_all,
         "atualizar-tudo": cmd_atualizar_tudo,
         "run-scheduler": cmd_run_scheduler,

@@ -27,6 +27,7 @@ import { SnapshotBands } from "./SnapshotBands";
 function sourceLabel(key: string | undefined): string {
   if (key === "internal_calc") return "Cálculo próprio · CVM (dados oficiais)";
   if (key === "fundamentus") return "Fundamentus (metodologia da fonte)";
+  if (key === "yahoo_finance") return "Yahoo Finance (BDR/ETF, fonte não-oficial)";
   return key ?? "—";
 }
 

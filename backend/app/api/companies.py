@@ -108,6 +108,24 @@ def company_fundamentals(ticker: str, db: Session = Depends(get_db)) -> Fundamen
             groups.append(MetricGroupOut(title=title, metrics=metrics))
 
     is_internal = f.source_key == "internal_calc"
+    if is_internal:
+        note = (
+            "Rentabilidade, crescimento e endividamento são cálculo próprio a partir das "
+            "demonstrações da CVM. Múltiplos de mercado (P/L, P/VP, Dividend Yield etc., "
+            "quando exibidos) vêm do Fundamentus — dependem de preço e proventos, fora do "
+            "escopo desse cálculo."
+        )
+    elif f.source_key == "yahoo_finance":
+        note = (
+            "BDR/ETF: sem cobertura da CVM nem do Fundamentus. Dividend Yield vem do "
+            "Yahoo Finance (fonte não-oficial) — demais indicadores e Fundamental Score "
+            "não se aplicam a este tipo de ativo."
+        )
+    else:
+        note = (
+            "Indicadores calculados pela fonte (Fundamentus). O cálculo próprio "
+            "a partir das demonstrações da CVM chega para a Camada 1."
+        )
     return FundamentalsOut(
         ticker=asset.ticker,
         name=asset.name,
@@ -118,15 +136,7 @@ def company_fundamentals(ticker: str, db: Session = Depends(get_db)) -> Fundamen
         confidence=f.confidence,
         methodology_version=f.methodology_version,
         is_internal=is_internal,
-        note=(
-            "Rentabilidade, crescimento e endividamento são cálculo próprio a partir das "
-            "demonstrações da CVM. Múltiplos de mercado (P/L, P/VP, Dividend Yield etc., "
-            "quando exibidos) vêm do Fundamentus — dependem de preço e proventos, fora do "
-            "escopo desse cálculo."
-            if is_internal
-            else "Indicadores calculados pela fonte (Fundamentus). O cálculo próprio "
-            "a partir das demonstrações da CVM chega para a Camada 1."
-        ),
+        note=note,
         groups=groups,
     )
 

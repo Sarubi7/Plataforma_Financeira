@@ -54,6 +54,7 @@ _VALUATION_INFO_FIELDS = (
     "returnOnAssets",
     "debtToEquity",
     "dividendYield",
+    "trailingAnnualDividendYield",
     "payoutRatio",
     "targetMeanPrice",
     "targetHighPrice",
