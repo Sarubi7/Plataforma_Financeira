@@ -156,6 +156,23 @@ export const usePortfolioRisk = (id: number, window: number) =>
     enabled: id > 0,
   });
 
+export const usePortfolioOptimizePreview = (id: number, enabled: boolean) =>
+  useQuery({
+    queryKey: ["portfolio-optimize", id],
+    queryFn: () => api.portfolioOptimize(id),
+    enabled: enabled && id > 0,
+    retry: false,
+  });
+
+export function useApplyPortfolioOptimize(id: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.applyPortfolioOptimize(id),
+    onSuccess: () =>
+      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("portfolio") }),
+  });
+}
+
 export function usePositionMutation(portfolioId: number) {
   const qc = useQueryClient();
   const invalidate = () =>

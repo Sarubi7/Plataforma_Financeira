@@ -18,6 +18,7 @@ import type {
   Performance,
   PortfolioCompare,
   PortfolioListItem,
+  PortfolioOptimization,
   PortfolioSummary,
   PriceSeries,
   RiskResponse,
@@ -170,6 +171,12 @@ export const api = {
   portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),
   portfolioRisk: (id: number, window = 252) =>
     get<RiskResponse>(`/portfolios/${id}/risk?window=${window}`),
+  portfolioOptimize: (id: number, lookback = 504) =>
+    get<PortfolioOptimization>(`/portfolios/${id}/optimize?lookback=${lookback}`),
+  applyPortfolioOptimize: (id: number, lookback = 504) =>
+    get<PortfolioSummary>(`/portfolios/${id}/optimize/apply?lookback=${lookback}`, {
+      method: "POST",
+    }),
   optimalPortfolio: (assets = 12, lookback = 504) =>
     get<OptimalPortfolio>(`/model-portfolios/optimal?assets=${assets}&lookback=${lookback}`),
   applyOptimalPortfolio: (body: {

@@ -11,6 +11,7 @@ import type { Position } from "@/lib/types";
 import { Card, Delta } from "@/components/ui/primitives";
 import { ErrorState, LoadingCard } from "@/components/ui/states";
 import { CompositionCharts } from "./CompositionCharts";
+import { OptimizePanel } from "./OptimizePanel";
 import { PerformanceChart } from "./PerformanceChart";
 import { PositionForm } from "./PositionForm";
 
@@ -69,6 +70,7 @@ export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
 
       {data.n_assets > 0 && <PerformanceChart portfolioId={portfolioId} />}
       {data.n_assets > 0 && <CompositionCharts portfolioId={portfolioId} />}
+      {data.n_assets >= 2 && <OptimizePanel portfolioId={portfolioId} />}
 
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2">

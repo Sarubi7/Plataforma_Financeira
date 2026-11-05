@@ -430,6 +430,41 @@ export interface PortfolioListItem {
   result_pct: number | null;
 }
 
+export interface OptimizedHolding {
+  ticker: string;
+  name: string;
+  price: number | null;
+  current_quantity: number;
+  current_value: number | null;
+  current_weight_pct: number | null;
+  target_weight_pct: number | null;
+  target_quantity: number | null;
+  target_value: number | null;
+  included: boolean;
+  exclude_reason: string | null;
+}
+
+export interface PortfolioOptimization {
+  data_ok: boolean;
+  note: string | null;
+  n_assets: number;
+  n_included: number;
+  lookback_days: number;
+  as_of: string | null;
+  capital_considered: number;
+  weight_cap_pct: number;
+  risk_free_annual_pct: number | null;
+  current_return_pct: number | null;
+  current_volatility_pct: number | null;
+  current_sharpe: number | null;
+  optimized_return_pct: number | null;
+  optimized_volatility_pct: number | null;
+  optimized_sharpe: number | null;
+  avg_correlation: number | null;
+  holdings: OptimizedHolding[];
+  methodology: string;
+}
+
 export interface PerfPoint {
   date: string;
   portfolio: number;

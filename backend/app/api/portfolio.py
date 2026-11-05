@@ -9,14 +9,18 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.engines.portfolio import compute_composition, compute_performance, compute_summary
+from app.engines.portfolio_optimizer import METHODOLOGY as OPTIMIZE_METHODOLOGY
+from app.engines.portfolio_optimizer import apply_optimization, optimize_portfolio
 from app.engines.risk import compute_risk
 from app.models import Portfolio
 from app.schemas.portfolio import (
     CompositionOut,
+    OptimizedHoldingOut,
     PerformanceOut,
     PortfolioCompareOut,
     PortfolioCreate,
     PortfolioListItem,
+    PortfolioOptimizeOut,
     PortfolioPatch,
     PortfolioSummaryOut,
     PositionInput,
@@ -200,3 +204,50 @@ def risk(portfolio_id: int, window: int = 252, db: Session = Depends(get_db)) ->
         contributions=r.contributions,
         alerts=[asdict(a) for a in r.alerts],
     )
+
+
+def _optimize_out(result) -> PortfolioOptimizeOut:
+    return PortfolioOptimizeOut(
+        data_ok=result.data_ok,
+        note=result.note,
+        n_assets=result.n_assets,
+        n_included=result.n_included,
+        lookback_days=result.lookback_days,
+        as_of=result.as_of,
+        capital_considered=result.capital_considered,
+        weight_cap_pct=result.weight_cap_pct,
+        risk_free_annual_pct=result.risk_free_annual_pct,
+        current_return_pct=result.current_return_pct,
+        current_volatility_pct=result.current_volatility_pct,
+        current_sharpe=result.current_sharpe,
+        optimized_return_pct=result.optimized_return_pct,
+        optimized_volatility_pct=result.optimized_volatility_pct,
+        optimized_sharpe=result.optimized_sharpe,
+        avg_correlation=result.avg_correlation,
+        holdings=[OptimizedHoldingOut(**asdict(h)) for h in result.holdings],
+        methodology=OPTIMIZE_METHODOLOGY,
+    )
+
+
+@router.get("/{portfolio_id}/optimize", response_model=PortfolioOptimizeOut)
+def preview_optimize(
+    portfolio_id: int, lookback: int = 504, db: Session = Depends(get_db)
+) -> PortfolioOptimizeOut:
+    """Pré-visualiza os pesos que maximizam o Índice de Sharpe esperado da carteira,
+    sem alterar nada — ver ``engines/portfolio_optimizer.py``."""
+    p = _load(db, portfolio_id)
+    return _optimize_out(optimize_portfolio(db, p, lookback))
+
+
+@router.post("/{portfolio_id}/optimize/apply", response_model=PortfolioSummaryOut)
+def apply_optimize(
+    portfolio_id: int, lookback: int = 504, db: Session = Depends(get_db)
+) -> PortfolioSummaryOut:
+    """Recalcula (mesma lógica do preview, para evitar dados obsoletos) e aplica os
+    pesos ótimos às quantidades da carteira."""
+    p = _load(db, portfolio_id)
+    result = optimize_portfolio(db, p, lookback)
+    if not result.data_ok:
+        raise HTTPException(400, result.note or "Não foi possível otimizar esta carteira.")
+    apply_optimization(db, p, result)
+    return _summary_out(db, _load(db, portfolio_id))
