@@ -48,6 +48,39 @@ export const useCompanyFundamentals = (t: string) =>
 export const useCompanyValuation = (t: string) =>
   useQuery({ queryKey: ["company-valuation", t], queryFn: () => api.companyValuation(t) });
 
+export const useCompanyFairValue = (t: string) =>
+  useQuery({
+    queryKey: ["company-fair-value", t],
+    queryFn: () => api.companyFairValue(t),
+    retry: false,
+  });
+
+export const useCompanyFairValueDcf = (t: string) =>
+  useMutation({ mutationFn: (body: Parameters<typeof api.companyFairValueDcf>[1]) => api.companyFairValueDcf(t, body) });
+
+export const useCompanyConsensus = (t: string, enabled = true) =>
+  useQuery({
+    queryKey: ["company-consensus", t],
+    queryFn: () => api.companyConsensus(t),
+    retry: false,
+    enabled: enabled && !!t,
+  });
+
+export const useConsensusRanking = (params: Parameters<typeof api.consensusRanking>[0]) =>
+  useQuery({
+    queryKey: ["consensus-ranking", params],
+    queryFn: () => api.consensusRanking(params),
+  });
+
+export const useConsensusSummary = () =>
+  useQuery({ queryKey: ["consensus-summary"], queryFn: api.consensusSummary, staleTime: STALE });
+
+export const useOpportunityMatrix = (params: Parameters<typeof api.opportunityMatrix>[0]) =>
+  useQuery({
+    queryKey: ["opportunity-matrix", params],
+    queryFn: () => api.opportunityMatrix(params),
+  });
+
 export const useCompanyScore = (t: string) =>
   useQuery({ queryKey: ["company-score", t], queryFn: () => api.companyScore(t), retry: false });
 
@@ -81,6 +114,14 @@ export const usePortfolios = () =>
 
 export const usePortfolio = (id: number) =>
   useQuery({ queryKey: ["portfolio", id], queryFn: () => api.portfolio(id), enabled: id > 0 });
+
+export function useDeletePortfolio() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => api.deletePortfolio(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["portfolios"] }),
+  });
+}
 
 export const usePortfolioCompare = (ids: number[], window: number) =>
   useQuery({
@@ -132,6 +173,22 @@ export function usePositionMutation(portfolioId: number) {
   };
 }
 
+/** Cria uma carteira e adiciona, nela, os ativos marcados em Consenso/Oportunidades
+ * (1 cota cada, preço médio = preço atual quando disponível — o usuário ajusta depois). */
+export function useCreatePortfolioFromSelection() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: { name: string; items: { ticker: string; price: number | null }[] }) => {
+      const p = await api.createPortfolio(v.name);
+      for (const it of v.items) {
+        await api.upsertPosition(p.id, { ticker: it.ticker, quantity: 1, avg_price: it.price ?? undefined });
+      }
+      return p;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["portfolios"] }),
+  });
+}
+
 export const useOptimalPortfolio = (assets: number, lookback: number) =>
   useQuery({
     queryKey: ["optimal-portfolio", assets, lookback],
@@ -139,6 +196,24 @@ export const useOptimalPortfolio = (assets: number, lookback: number) =>
     staleTime: 5 * STALE,
     retry: false,
   });
+
+export const useOptimalBenchmark = () =>
+  useQuery({
+    queryKey: ["optimal-benchmark"],
+    queryFn: api.optimalBenchmark,
+    retry: false,
+  });
+
+export function useSyncOptimalBenchmark() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.syncOptimalBenchmark,
+    onSuccess: (data) => {
+      qc.setQueryData(["optimal-benchmark"], data);
+      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("portfolio") });
+    },
+  });
+}
 
 export const useSnapshots = () =>
   useQuery({ queryKey: ["snapshots"], queryFn: api.snapshots, staleTime: STALE });
@@ -221,4 +296,21 @@ export function useRefresh() {
     running,
     detail: trigger.data?.detail,
   };
+}
+
+export const useExternalPortfolios = () =>
+  useQuery({ queryKey: ["external-portfolios"], queryFn: api.externalPortfolios });
+
+export const usePreviewExternalImport = () =>
+  useMutation({ mutationFn: api.previewExternalImport });
+
+export function useImportExternalPortfolios() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.importExternalPortfolios,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["external-portfolios"] });
+      qc.invalidateQueries({ queryKey: ["portfolios"] });
+    },
+  });
 }

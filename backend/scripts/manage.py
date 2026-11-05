@@ -8,8 +8,10 @@ Uso:
     python -m scripts.manage seed-assets
     python -m scripts.manage refresh-prices [--full] [--tickers PETR4,VALE3]
     python -m scripts.manage refresh-asset-info
+    python -m scripts.manage refresh-valuation [--tickers PETR4,VALE3]
+    python -m scripts.manage refresh-consensus [--tickers PETR4,VALE3]
     python -m scripts.manage refresh-all
-    python -m scripts.manage atualizar-tudo     # tudo: universo+mercado+fundamentos+CVM+cap
+    python -m scripts.manage atualizar-tudo     # universo+mercado+fundamentos+CVM+cap+consenso
     python -m scripts.manage run-scheduler
 """
 
@@ -171,6 +173,38 @@ def cmd_refresh_cvm(args: argparse.Namespace) -> int:
     return 0 if r.status != "FAILED" else 1
 
 
+def cmd_refresh_valuation(args: argparse.Namespace) -> int:
+    from app.ingestion.valuation import refresh_valuation
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_valuation(db, _tickers(args), triggered_by="USER")
+    print(
+        f"Ativos: {r.assets}  calculados: {r.computed}  sem dado: {len(r.missing)}  "
+        f"status: {r.status}"
+    )
+    if r.missing:
+        print(f"Sem dado: {r.missing}")
+    return 0 if r.status != "FAILED" else 1
+
+
+def cmd_refresh_consensus(args: argparse.Namespace) -> int:
+    from app.ingestion.consensus import refresh_consensus
+
+    init_db()
+    with SessionLocal() as db:
+        ensure_data_sources(db)
+        r = refresh_consensus(db, _tickers(args), triggered_by="USER")
+    print(
+        f"Ativos: {r.assets}  calculados: {r.computed}  sem dado: {len(r.missing)}  "
+        f"status: {r.status}"
+    )
+    if r.missing:
+        print(f"Sem dado: {r.missing}")
+    return 0 if r.status != "FAILED" else 1
+
+
 def cmd_refresh_asset_info(args: argparse.Namespace) -> int:
     from app.ingestion.prices import refresh_asset_info
 
@@ -205,14 +239,16 @@ def cmd_run_scheduler(_args: argparse.Namespace) -> int:
 
 def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
     """Atualização completa e sob demanda: universo, mercado, fundamentos, CVM,
-    FII e market cap — nessa ordem. Pensado para rodar standalone (sem precisar
-    do backend no ar), ex.: via um atalho de duplo clique. Pode levar ~20-30 min."""
+    FII, market cap e valuation — nessa ordem. Pensado para rodar standalone
+    (sem precisar do backend no ar), ex.: via um atalho de duplo clique. Pode
+    levar ~25-35 min."""
     import time
 
     from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
     from app.ingestion.fundamentals import refresh_fundamentals
     from app.ingestion.prices import refresh_asset_info
     from app.ingestion.refresh import refresh_all
+    from app.ingestion.valuation import refresh_valuation
     from app.services.universe import build_universe
 
     init_db()
@@ -250,19 +286,37 @@ def cmd_atualizar_tudo(_args: argparse.Namespace) -> int:
         if cvm.status == "FAILED":
             failed = True
 
-        _step("5/6 market cap + faixa 52 semanas…")
+        _step("5/8 market cap + faixa 52 semanas…")
         info = refresh_asset_info(db, triggered_by="USER")
         print(f"  status {info.status} — {info.quotes_updated} atualizados")
         if info.status == "FAILED":
             failed = True
 
-        _step("6/6 carteira quantitativa ótima (registro no histórico)…")
-        from app.services.model_portfolio_history import auto_snapshot
+        _step("6/8 valor justo (Graham, DCF, múltiplos, margem de segurança)…")
+        val = refresh_valuation(db, triggered_by="USER")
+        print(f"  status {val.status} — {val.computed} calculados, {len(val.missing)} sem dado")
+        if val.status == "FAILED":
+            failed = True
+
+        _step("7/8 consenso de mercado (preço-alvo e recomendações, Yahoo Finance)…")
+        from app.ingestion.consensus import refresh_consensus
+
+        cons = refresh_consensus(db, triggered_by="USER")
+        print(f"  status {cons.status} — {cons.computed} calculados, {len(cons.missing)} sem dado")
+        if cons.status == "FAILED":
+            failed = True
+
+        _step("8/8 carteira quantitativa ótima (rebalanceia a carteira-referência)…")
+        from app.services.model_portfolio_history import sync_optimal_benchmark
 
         try:
-            snap = auto_snapshot(db)
-            print("  sem dados suficientes" if snap is None else
-                  f"  snapshot #{snap.id} — {snap.as_of}, {snap.n_holdings} ativos")
+            _portfolio, result = sync_optimal_benchmark(db)
+            print(
+                "  sem dados suficientes"
+                if not result.data_ok
+                else f"  {result.as_of}, {result.n_holdings} ativos, "
+                f"{result.lookback_days} pregões de histórico"
+            )
         except Exception as exc:  # noqa: BLE001
             print(f"  falhou: {exc}")
 
@@ -293,6 +347,10 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("refresh-fii")
     p_cvm = sub.add_parser("refresh-cvm")
     p_cvm.add_argument("--tickers", help="Lista separada por vírgula")
+    p_val = sub.add_parser("refresh-valuation")
+    p_val.add_argument("--tickers", help="Lista separada por vírgula")
+    p_cons = sub.add_parser("refresh-consensus")
+    p_cons.add_argument("--tickers", help="Lista separada por vírgula")
     sub.add_parser("refresh-all")
     sub.add_parser("atualizar-tudo")
     sub.add_parser("run-scheduler")
@@ -310,6 +368,8 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-fundamentals": cmd_refresh_fundamentals,
         "refresh-fii": cmd_refresh_fii,
         "refresh-cvm": cmd_refresh_cvm,
+        "refresh-valuation": cmd_refresh_valuation,
+        "refresh-consensus": cmd_refresh_consensus,
         "refresh-all": cmd_refresh_all,
         "atualizar-tudo": cmd_atualizar_tudo,
         "run-scheduler": cmd_run_scheduler,

@@ -5,8 +5,16 @@ import type {
   CompareResponse,
   Composition,
   DataStatusRow,
+  ConsensusRanking,
+  ConsensusResponse,
+  ConsensusSummary,
+  DcfAssumptions,
+  DcfResponse,
+  ExternalPortfolioItem,
+  FairValueResponse,
   FinancialHistory,
   FundamentalsResponse,
+  OpportunityMatrix,
   Performance,
   PortfolioCompare,
   PortfolioListItem,
@@ -25,6 +33,7 @@ import type {
   SnapshotDetail,
   SnapshotSummary,
   OverviewCard,
+  PreviewImportResult,
   RefreshResponse,
   ScoreResponse,
   ScreenerResult,
@@ -76,6 +85,47 @@ export const api = {
   companyOverview: (t: string) => get<CompanyOverview>(`/companies/${t}/overview`),
   companyFundamentals: (t: string) => get<FundamentalsResponse>(`/companies/${t}/fundamentals`),
   companyValuation: (t: string) => get<ValuationResponse>(`/companies/${t}/valuation`),
+  companyFairValue: (t: string) => get<FairValueResponse>(`/companies/${t}/fair-value`),
+  companyFairValueDcf: (t: string, body: DcfAssumptions) =>
+    get<DcfResponse>(`/companies/${t}/fair-value/dcf`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  companyConsensus: (t: string) => get<ConsensusResponse>(`/companies/${t}/consensus`),
+  consensusRanking: (params: {
+    limit?: number;
+    sort?: string;
+    order?: "asc" | "desc";
+    min_analysts?: number;
+    min_reliability?: string;
+    sector?: string;
+    search?: string;
+    min_market_cap?: number;
+  }) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== "") q.set(k, String(v));
+    }
+    return get<ConsensusRanking>(`/consensus/ranking?${q.toString()}`);
+  },
+  consensusSummary: () => get<ConsensusSummary>("/consensus/summary"),
+  opportunityMatrix: (params: {
+    limit?: number;
+    sector?: string;
+    classification?: string;
+    min_portfolios?: number;
+    only_own?: boolean;
+    search?: string;
+    sort?: string;
+    order?: "asc" | "desc";
+  }) => {
+    const q = new URLSearchParams();
+    for (const [k, v] of Object.entries(params)) {
+      if (v !== undefined && v !== "") q.set(k, String(v));
+    }
+    return get<OpportunityMatrix>(`/opportunities/matrix?${q.toString()}`);
+  },
   companyScore: (t: string) => get<ScoreResponse>(`/companies/${t}/score`),
   companyHistory: (t: string) => get<FinancialHistory>(`/companies/${t}/history`),
   technical: (t: string, period: string) =>
@@ -98,7 +148,15 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name }),
     }),
-  deletePortfolio: (id: number) => fetch(`${BASE}/portfolios/${id}`, { method: "DELETE" }),
+  deletePortfolio: async (id: number) => {
+    let res: Response;
+    try {
+      res = await fetch(`${BASE}/portfolios/${id}`, { method: "DELETE" });
+    } catch {
+      throw new ApiError(0, "Não foi possível contatar a API.");
+    }
+    if (!res.ok) throw new ApiError(res.status, `API respondeu ${res.status} em /portfolios/${id}`);
+  },
   upsertPosition: (id: number, body: { ticker: string; quantity: number; avg_price?: number | null }) =>
     get<PortfolioSummary>(`/portfolios/${id}/positions`, {
       method: "PUT",
@@ -125,6 +183,9 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+  optimalBenchmark: () => get<PortfolioSummary>("/model-portfolios/optimal/benchmark"),
+  syncOptimalBenchmark: () =>
+    get<PortfolioSummary>("/model-portfolios/optimal/sync-benchmark", { method: "POST" }),
   snapshots: () => get<SnapshotSummary[]>("/model-portfolios/snapshots"),
   snapshot: (id: number) => get<SnapshotDetail>(`/model-portfolios/snapshots/${id}`),
   compareSnapshots: (a: number, b: number) =>
@@ -156,6 +217,24 @@ export const api = {
   dataStatus: () => get<DataStatusRow[]>("/data/status"),
   refresh: () => get<RefreshResponse>("/data/refresh", { method: "POST" }),
   refreshStatus: () => get<RefreshResponse>("/data/refresh/status"),
+  previewExternalImport: (url: string) =>
+    get<PreviewImportResult>("/external-portfolios/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url }),
+    }),
+  importExternalPortfolios: (body: {
+    url: string;
+    source_name: string;
+    reference_month: string;
+    houses: { house: string; tickers: string[] }[];
+  }) =>
+    get<ExternalPortfolioItem[]>("/external-portfolios/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  externalPortfolios: () => get<ExternalPortfolioItem[]>("/external-portfolios"),
 };
 
 export { BASE as API_BASE };

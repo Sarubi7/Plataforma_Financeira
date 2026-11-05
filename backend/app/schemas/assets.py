@@ -42,6 +42,11 @@ class AssetRowOut(BaseModel):
     fundamentals_source: str | None = None
     fundamentals_as_of: date | None = None
 
+    # valor justo (fonte: motor de Valuation — ver /companies/{ticker}/fair-value)
+    consolidated_fair_value: float | None = None
+    margin_of_safety_pct: float | None = None
+    margin_of_safety_band: str | None = None
+
 
 class MetricValueOut(BaseModel):
     key: str

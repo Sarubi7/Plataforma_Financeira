@@ -18,6 +18,8 @@ import { ErrorState, LoadingCard } from "@/components/ui/states";
 import { TechnicalView } from "@/components/tecnico/TechnicalView";
 import { StarButton } from "@/components/watchlist/StarButton";
 
+import { ConsensusPanel } from "./ConsensusPanel";
+import { FairValuePanel } from "./FairValuePanel";
 import { FinancialHistoryChart } from "./FinancialHistoryChart";
 import { ScorePanel } from "./ScorePanel";
 import { SnapshotBands } from "./SnapshotBands";
@@ -28,7 +30,7 @@ function sourceLabel(key: string | undefined): string {
   return key ?? "—";
 }
 
-const TABS = ["Visão Geral", "Fundamentos", "Valuation", "Técnico"] as const;
+const TABS = ["Visão Geral", "Fundamentos", "Valuation", "Consenso", "Técnico"] as const;
 type Tab = (typeof TABS)[number];
 
 function MetricCell({ m }: { m: MetricValue }) {
@@ -199,29 +201,23 @@ export function CompanyPage({ ticker }: { ticker: string }) {
 
       {tab === "Valuation" && (
         <div className="space-y-3">
-          {val.isLoading ? (
-            <LoadingCard rows={3} />
-          ) : val.isError || !val.data ? (
-            <Card className="p-6 text-center text-[13px] text-muted">
-              Sem dados de valuation ainda.
+          {val.data && val.data.multiples.length > 0 && (
+            <Card className="p-4">
+              <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                Múltiplos atuais
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {val.data.multiples.map((m) => (
+                  <MetricCell key={m.key} m={m} />
+                ))}
+              </div>
             </Card>
-          ) : (
-            <>
-              <Card className="p-4">
-                <p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-muted">
-                  Múltiplos
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  {val.data.multiples.map((m) => (
-                    <MetricCell key={m.key} m={m} />
-                  ))}
-                </div>
-              </Card>
-              {val.data.note && <p className="text-[11px] text-muted">{val.data.note}</p>}
-            </>
           )}
+          <FairValuePanel ticker={ticker} />
         </div>
       )}
+
+      {tab === "Consenso" && <ConsensusPanel ticker={ticker} />}
 
       {tab === "Técnico" && <TechnicalView ticker={ticker} />}
 

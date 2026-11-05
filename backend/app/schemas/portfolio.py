@@ -41,6 +41,8 @@ class PortfolioSummaryOut(BaseModel):
     id: int
     name: str
     is_default: bool
+    is_model_benchmark: bool = False
+    is_external_reference: bool = False
     total_value: float
     total_cost: float | None
     result_abs: float | None
@@ -55,6 +57,8 @@ class PortfolioListItem(BaseModel):
     id: int
     name: str
     is_default: bool
+    is_model_benchmark: bool = False
+    is_external_reference: bool = False
     n_assets: int
     total_value: float
     result_pct: float | None

@@ -55,8 +55,9 @@ docs/           Visão, metodologia de cálculo, planos de fase, ADRs
 ## Módulos (MVP entregue)
 
 Dashboard · Mercado · Empresas · Screener · Página da Empresa (Fundamentos,
-Valuation, Técnico) · Análise Técnica · Comparador · Carteira · Risk Center ·
-Watchlist · Carteira Quantitativa com histórico · Comparar Carteiras (V1.1). Ver `docs/00-visao-geral.md`.
+Valuation — Graham/Owner Earnings/DCF/Margem de Segurança, Técnico) · Análise
+Técnica · Comparador · Carteira · Risk Center · Watchlist · Carteira
+Quantitativa com histórico · Comparar Carteiras (V1.1). Ver `docs/00-visao-geral.md`.
 
 ## Como rodar
 
@@ -77,6 +78,7 @@ python -m scripts.manage refresh-fundamentals   # indicadores + nome/setor (Fund
 python -m scripts.manage refresh-fii            # DY / P/VP dos FIIs
 python -m scripts.manage refresh-cvm            # cálculo próprio (CVM, Camada 1)
 python -m scripts.manage refresh-asset-info     # market cap (lento)
+python -m scripts.manage refresh-valuation      # valor justo + margem de segurança
 
 # 3. Servir
 uvicorn app.main:app --reload --port 8000       # API em :8000/docs

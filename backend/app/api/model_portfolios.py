@@ -72,7 +72,11 @@ def apply_optimal(body: ApplyBody, db: Session = Depends(get_db)) -> PortfolioSu
         if qty <= 0:
             continue
         svc.upsert_position(
-            db, p, h.ticker, float(qty), h.price,
+            db,
+            p,
+            h.ticker,
+            float(qty),
+            h.price,
             note=f"Modelo quantitativo ({result.methodology_version}); peso-alvo {h.weight_pct}%",
         )
         created += 1
@@ -91,15 +95,46 @@ def disclaimer() -> dict:
     return {"text": _DISCLAIMER}
 
 
+@router.post("/optimal/sync-benchmark", response_model=PortfolioSummaryOut)
+def sync_benchmark(db: Session = Depends(get_db)) -> PortfolioSummaryOut:
+    """Recalcula a Carteira Quantitativa Ótima (até ~5 anos de histórico, no mínimo
+    ~2) e rebalanceia a carteira-referência para os pesos atuais. Chamada pelo
+    frontend sempre que a plataforma é aberta — idempotente e barata quando nada
+    mudou desde a última chamada."""
+    portfolio, _result = hist.sync_optimal_benchmark(db)
+
+    from app.api.portfolio import _summary_out
+
+    return _summary_out(db, svc.get_portfolio(db, portfolio.id))
+
+
+@router.get("/optimal/benchmark", response_model=PortfolioSummaryOut)
+def get_benchmark(db: Session = Depends(get_db)) -> PortfolioSummaryOut:
+    """Carteira-referência já sincronizada (não recalcula — use POST .../sync-benchmark
+    para isso). 404 se ainda não foi criada."""
+    portfolio = hist.get_benchmark_portfolio(db)
+    if portfolio is None:
+        raise HTTPException(404, "Carteira-referência ainda não foi calculada.")
+
+    from app.api.portfolio import _summary_out
+
+    return _summary_out(db, svc.get_portfolio(db, portfolio.id))
+
+
 # --------------------------------------------------------------------------- #
 # Histórico (snapshots imutáveis) — comparar a carteira ao longo do tempo
 # --------------------------------------------------------------------------- #
 def _summary(s: ModelPortfolioSnapshot, perf: dict) -> SnapshotSummaryOut:
     top = sorted(s.weights.items(), key=lambda kv: -kv[1])[:5]
     return SnapshotSummaryOut(
-        id=s.id, created_at=s.created_at, as_of=s.as_of, trigger=s.trigger,
-        target_count=s.target_count, lookback_days=s.lookback_days,
-        n_holdings=s.n_holdings, methodology_version=s.methodology_version,
+        id=s.id,
+        created_at=s.created_at,
+        as_of=s.as_of,
+        trigger=s.trigger,
+        target_count=s.target_count,
+        lookback_days=s.lookback_days,
+        n_holdings=s.n_holdings,
+        methodology_version=s.methodology_version,
         expected_return_pct=s.expected_return_pct,
         expected_volatility_pct=s.expected_volatility_pct,
         expected_sharpe=s.expected_sharpe,
@@ -152,18 +187,14 @@ def list_snapshots(
 
 
 @router.get("/snapshots/compare", response_model=SnapshotCompareOut)
-def compare_snapshots(
-    a: int, b: int, db: Session = Depends(get_db)
-) -> SnapshotCompareOut:
+def compare_snapshots(a: int, b: int, db: Session = Depends(get_db)) -> SnapshotCompareOut:
     """Diferença entre dois snapshots (o mais antigo vira A, o mais novo B)."""
     sa, sb = _get(db, a), _get(db, b)
     if (sa.as_of, sa.id) > (sb.as_of, sb.id):
         sa, sb = sb, sa
     perfs = hist.performances(db, [sa, sb])
     diff = hist.compare(sa, sb)
-    return SnapshotCompareOut(
-        a=_summary(sa, perfs[sa.id]), b=_summary(sb, perfs[sb.id]), **diff
-    )
+    return SnapshotCompareOut(a=_summary(sa, perfs[sa.id]), b=_summary(sb, perfs[sb.id]), **diff)
 
 
 @router.get("/snapshots/{snap_id}", response_model=SnapshotDetailOut)

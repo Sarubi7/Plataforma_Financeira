@@ -130,6 +130,9 @@ export interface AssetRow {
   fundamental_score: number | null;
   fundamentals_source: string | null;
   fundamentals_as_of: string | null;
+  consolidated_fair_value: number | null;
+  margin_of_safety_pct: number | null;
+  margin_of_safety_band: string | null;
 }
 
 export interface AssetList {
@@ -171,6 +174,62 @@ export interface ValuationResponse {
   fetched_at: string | null;
   multiples: MetricValue[];
   note: string | null;
+}
+
+export interface DcfScenarios {
+  bear: number | null;
+  base: number | null;
+  bull: number | null;
+}
+
+export interface MultiplesFairValue {
+  pl: number | null;
+  pvp: number | null;
+  ev_ebitda: number | null;
+}
+
+export interface FairValueResponse {
+  ticker: string;
+  as_of: string;
+  sector_class: "non_financial" | "financial";
+  price: number | null;
+  graham_fair_value: number | null;
+  owner_earnings: number | null;
+  owner_earnings_yield: number | null;
+  wacc: number | null;
+  terminal_growth: number | null;
+  dcf: DcfScenarios;
+  reverse_dcf_implied_growth: number | null;
+  multiples: MultiplesFairValue;
+  consolidated_fair_value: number | null;
+  margin_of_safety_pct: number | null;
+  margin_of_safety_band: string | null;
+  confidence: string;
+  methodology_version: string | null;
+  source: SourceRef;
+  notes: string[];
+  inputs: Record<string, unknown>;
+}
+
+export interface DcfAssumptions {
+  growth_bear?: number;
+  growth_base?: number;
+  growth_bull?: number;
+  terminal_growth?: number;
+  projection_years?: number;
+}
+
+export interface DcfResponse {
+  ticker: string;
+  price: number | null;
+  wacc: number | null;
+  terminal_growth: number | null;
+  projection_years: number;
+  growth_scenarios: Record<string, number>;
+  dcf: DcfScenarios;
+  margin_of_safety_base_pct: number | null;
+  margin_of_safety_base_band: string | null;
+  note: string;
 }
 
 export interface SnapshotBand {
@@ -348,6 +407,8 @@ export interface PortfolioSummary {
   id: number;
   name: string;
   is_default: boolean;
+  is_model_benchmark: boolean;
+  is_external_reference: boolean;
   total_value: number;
   total_cost: number | null;
   result_abs: number | null;
@@ -362,6 +423,8 @@ export interface PortfolioListItem {
   id: number;
   name: string;
   is_default: boolean;
+  is_model_benchmark: boolean;
+  is_external_reference: boolean;
   n_assets: number;
   total_value: number;
   result_pct: number | null;
@@ -637,4 +700,140 @@ export interface PortfolioCompare {
   correlation: { ids: number[]; matrix: number[][] };
   overlap: { ids: number[]; matrix: number[][] };
   methodology: string;
+}
+
+// --- carteiras recomendadas externas (importação de agregadores) ------------
+export interface ParsedHouse {
+  house: string;
+  tickers: string[];
+}
+
+export interface PreviewImportResult {
+  title: string;
+  source_name: string;
+  url: string;
+  paragraphs_scanned: number;
+  houses: ParsedHouse[];
+  note: string;
+}
+
+export interface ExternalPortfolioItem {
+  id: number;
+  portfolio_id: number;
+  house: string;
+  source_name: string;
+  source_url: string;
+  reference_month: string;
+  fetched_at: string;
+  portfolio_name: string;
+  n_assets: number;
+}
+
+// --- consenso de mercado (preço-alvo e recomendações de analistas) ----------
+export interface RecommendationCounts {
+  period: string;
+  strong_buy: number;
+  buy: number;
+  hold: number;
+  sell: number;
+  strong_sell: number;
+  total: number;
+  distribution_pct: Record<string, number>;
+}
+
+export interface ConsensusResponse {
+  ticker: string;
+  as_of: string;
+  price: number | null;
+  target_mean: number | null;
+  target_median: number | null;
+  target_high: number | null;
+  target_low: number | null;
+  n_analysts: number | null;
+  recommendation_mean: number | null;
+  recommendation_label: string | null;
+  discount_vs_mean_pct: number | null;
+  discount_vs_median_pct: number | null;
+  discount_vs_high_pct: number | null;
+  discount_vs_low_pct: number | null;
+  discount_band: string | null;
+  relative_range_pct: number | null;
+  mean_median_gap_pct: number | null;
+  reliability: string;
+  reliability_reasons: string[];
+  current_distribution: RecommendationCounts | null;
+  trend: RecommendationCounts[];
+  methodology_version: string | null;
+  source: SourceRef;
+  notes: string[];
+}
+
+export interface ConsensusRankingItem {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  price: number | null;
+  target_mean: number | null;
+  target_median: number | null;
+  discount_vs_mean_pct: number | null;
+  discount_vs_median_pct: number | null;
+  discount_band: string | null;
+  n_analysts: number | null;
+  recommendation_label: string | null;
+  reliability: string;
+  fundamental_score: number | null;
+  market_cap: number | null;
+  as_of: string;
+}
+
+export interface ConsensusRanking {
+  total: number;
+  items: ConsensusRankingItem[];
+  note: string;
+}
+
+export interface ConsensusSummary {
+  n_assets: number;
+  n_discount_above_20: number;
+  n_discount_above_40: number;
+  avg_potential_pct: number | null;
+  n_positive_consensus: number;
+  n_high_reliability: number;
+  as_of: string | null;
+}
+
+// --- matriz de oportunidades (valuation + consenso + carteiras + fundamentos)
+export interface PortfolioHoldingRef {
+  portfolio_id: number;
+  portfolio_name: string;
+  kind: "minha_carteira" | "modelo" | "consultor";
+  weight_pct: number;
+}
+
+export interface OpportunityRow {
+  ticker: string;
+  name: string;
+  sector: string | null;
+  price: number | null;
+  margin_of_safety_pct: number | null;
+  margin_of_safety_band: string | null;
+  discount_vs_median_pct: number | null;
+  discount_band: string | null;
+  recommendation_label: string | null;
+  n_analysts: number | null;
+  reliability: string | null;
+  fundamental_score: number | null;
+  holdings: PortfolioHoldingRef[];
+  n_portfolios: number;
+  held_by_own: boolean;
+  held_by_model: boolean;
+  n_consultant_holdings: number;
+  classification: string;
+  classification_reasons: string[];
+}
+
+export interface OpportunityMatrix {
+  total: number;
+  items: OpportunityRow[];
+  note: string;
 }

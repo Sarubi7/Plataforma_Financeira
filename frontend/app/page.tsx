@@ -1,6 +1,7 @@
 import { MarketMap } from "@/components/dashboard/MarketMap";
 import { MarketOverview } from "@/components/dashboard/MarketOverview";
 import { MarketPulse } from "@/components/dashboard/MarketPulse";
+import { OptimalBenchmarkBlock } from "@/components/dashboard/OptimalBenchmarkBlock";
 import { PortfolioBlock } from "@/components/dashboard/PortfolioBlock";
 import { RiskAlertsBlock } from "@/components/dashboard/RiskAlertsBlock";
 import { TopMovers } from "@/components/dashboard/TopMovers";
@@ -26,6 +27,7 @@ export default function DashboardPage() {
           <h2 className="mb-3 text-[15px] font-semibold tracking-tight">Sua carteira e riscos</h2>
           <div className="grid gap-3">
             <PortfolioBlock />
+            <OptimalBenchmarkBlock />
             <RiskAlertsBlock />
           </div>
         </section>

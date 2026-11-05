@@ -41,10 +41,12 @@ def job_refresh_market() -> None:
 
 def job_refresh_fundamentals() -> None:
     log.info("scheduler: refresh de fundamentos iniciado")
+    from app.ingestion.consensus import refresh_consensus
     from app.ingestion.cvm_fundamentals import refresh_cvm_fundamentals
     from app.ingestion.fii_fundamentals import refresh_fii_fundamentals
     from app.ingestion.fundamentals import refresh_fundamentals
     from app.ingestion.prices import refresh_asset_info
+    from app.ingestion.valuation import refresh_valuation
     from app.services.universe import build_universe
 
     with SessionLocal() as db:
@@ -54,11 +56,24 @@ def job_refresh_fundamentals() -> None:
         fii = refresh_fii_fundamentals(db, triggered_by="SCHEDULE")
         info = refresh_asset_info(db, triggered_by="SCHEDULE")
         cvm = refresh_cvm_fundamentals(db, triggered_by="SCHEDULE")
+        val = refresh_valuation(db, triggered_by="SCHEDULE")
+        cons = refresh_consensus(db, triggered_by="SCHEDULE")
     log.info(
         "scheduler: universo=%d (+%d) · fundamentus=%s (%d) · fii=%s (%d) · "
-        "market_cap=%d · cvm=%s (%d)",
-        uni.total, uni.created, f.status, f.updated, fii.status, fii.updated,
-        info.quotes_updated, cvm.status, cvm.computed,
+        "market_cap=%d · cvm=%s (%d) · valuation=%s (%d) · consensus=%s (%d)",
+        uni.total,
+        uni.created,
+        f.status,
+        f.updated,
+        fii.status,
+        fii.updated,
+        info.quotes_updated,
+        cvm.status,
+        cvm.computed,
+        val.status,
+        val.computed,
+        cons.status,
+        cons.computed,
     )
 
 

@@ -9,6 +9,7 @@ rentabilidade realizada de ninguém — é como a recomendação do modelo evolu
 from __future__ import annotations
 
 import bisect
+import contextlib
 import hashlib
 import json
 from dataclasses import asdict
@@ -24,11 +25,79 @@ from app.models import (
     MarketIndicator,
     MarketIndicatorHistory,
     ModelPortfolioSnapshot,
+    Portfolio,
 )
 from app.schemas.model_portfolio import OptimalPortfolioOut
 
 DEFAULT_ASSETS = 12
 DEFAULT_LOOKBACK = 504
+
+# --------------------------------------------------------------------------- #
+# Carteira-referência (benchmark): a mesma Carteira Quantitativa Ótima, mas
+# materializada como uma Portfolio de verdade (com posições), sempre rebalanceada
+# para os pesos mais recentes — serve de base padrão de comparação na Dashboard.
+# --------------------------------------------------------------------------- #
+BENCHMARK_NAME = "Carteira Quantitativa Ótima"
+BENCHMARK_NOTIONAL = 100_000.0
+MIN_LOOKBACK_DAYS = 504  # piso pedido: pelo menos ~2 anos de histórico
+MAX_LOOKBACK_DAYS = 1260  # teto: até ~5 anos, usa o máximo disponível nesse intervalo
+
+
+def get_benchmark_portfolio(db: Session) -> Portfolio | None:
+    return db.scalar(select(Portfolio).where(Portfolio.is_model_benchmark.is_(True)))
+
+
+def _get_or_create_benchmark_portfolio(db: Session) -> Portfolio:
+    p = get_benchmark_portfolio(db)
+    if p is not None:
+        return p
+    p = Portfolio(name=BENCHMARK_NAME, is_default=False, is_model_benchmark=True)
+    db.add(p)
+    db.commit()
+    db.refresh(p)
+    return p
+
+
+def sync_optimal_benchmark(
+    db: Session, target_count: int = DEFAULT_ASSETS
+) -> tuple[Portfolio, OptimalPortfolio]:
+    """Recalcula a Carteira Quantitativa Ótima com o MAIOR histórico disponível (até
+    ~5 anos, nunca menos que ~2) e rebalanceia a carteira-referência (real, com
+    posições) para os pesos atuais. Também grava a foto imutável no histórico do
+    modelo. Idempotente e barata o bastante para chamar a cada abertura da
+    plataforma — se os pesos não mudaram desde a última vez, só reescreve os
+    mesmos valores."""
+    result = build_optimal_portfolio(db, target_count=target_count, lookback_days=MAX_LOOKBACK_DAYS)
+    portfolio = _get_or_create_benchmark_portfolio(db)
+    if not result.data_ok or not result.holdings or result.lookback_days < MIN_LOOKBACK_DAYS:
+        return portfolio, result
+
+    from app.services import portfolio as svc  # import tardio evita ciclo de import
+
+    wanted = {h.ticker for h in result.holdings}
+    for pos in list(portfolio.positions):
+        if pos.asset.ticker not in wanted:
+            svc.remove_position(db, portfolio, pos.asset.ticker)
+    for h in result.holdings:
+        if not h.price or h.price <= 0:
+            continue
+        qty = BENCHMARK_NOTIONAL * h.weight_pct / 100 / h.price
+        svc.upsert_position(
+            db,
+            portfolio,
+            h.ticker,
+            qty,
+            h.price,
+            note=f"Carteira Quantitativa Ótima ({result.methodology_version}); "
+            f"peso-alvo {h.weight_pct}%",
+        )
+
+    with contextlib.suppress(ValueError):
+        save_snapshot(
+            db, result, trigger="AUTO", target_count=target_count, lookback=MAX_LOOKBACK_DAYS
+        )
+
+    return portfolio, result
 
 
 def _fingerprint(result: OptimalPortfolio, target_count: int, lookback: int) -> str:
@@ -173,9 +242,15 @@ def _performance(
     total_w = sum(snap.weights.values()) or 1.0
     if not end_dates or covered <= 0:
         return {
-            "days_elapsed": 0, "end_date": None, "return_pct": None, "ibov_pct": None,
-            "cdi_pct": None, "excess_vs_ibov_pp": None, "excess_vs_cdi_pp": None,
-            "coverage_pct": 0.0, "by_asset": [],
+            "days_elapsed": 0,
+            "end_date": None,
+            "return_pct": None,
+            "ibov_pct": None,
+            "cdi_pct": None,
+            "excess_vs_ibov_pp": None,
+            "excess_vs_cdi_pp": None,
+            "coverage_pct": 0.0,
+            "by_asset": [],
         }
 
     end = max(end_dates)
@@ -226,7 +301,9 @@ def compare(a: ModelPortfolioSnapshot, b: ModelPortfolioSnapshot) -> dict:
     exited = [{"ticker": t, "weight_pct": wa[t]} for t in wa if t not in wb]
     changed = [
         {
-            "ticker": t, "from_pct": wa[t], "to_pct": wb[t],
+            "ticker": t,
+            "from_pct": wa[t],
+            "to_pct": wb[t],
             "delta_pp": round(wb[t] - wa[t], 2),
         }
         for t in wa

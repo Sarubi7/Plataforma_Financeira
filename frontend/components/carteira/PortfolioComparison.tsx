@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 import { clsx } from "clsx";
@@ -154,7 +155,16 @@ function bestIds(items: CompareItem[], row: Row): Set<number> {
 
 export function PortfolioComparison() {
   const { data: portfolios, isLoading: loadingList } = usePortfolios();
-  const [sel, setSel] = useState<number[] | null>(null);
+  const searchParams = useSearchParams();
+  const [sel, setSel] = useState<number[] | null>(() => {
+    const raw = searchParams.get("ids");
+    if (!raw) return null;
+    const parsed = raw
+      .split(",")
+      .map((x) => Number(x.trim()))
+      .filter((x) => Number.isInteger(x) && x > 0);
+    return parsed.length >= 2 ? parsed : null;
+  });
   const [window, setWindow] = useState(252);
 
   const ids = sel ?? portfolios?.slice(0, 2).map((p) => p.id) ?? [];
@@ -212,6 +222,16 @@ export function PortfolioComparison() {
                       style={{ background: on ? colorOf(p.id) : "var(--border-strong)" }}
                     />
                     {p.name}
+                    {p.is_model_benchmark && (
+                      <span className="rounded bg-surface-2 px-1 py-0.5 text-[9px] uppercase text-muted">
+                        modelo
+                      </span>
+                    )}
+                    {p.is_external_reference && (
+                      <span className="rounded bg-surface-2 px-1 py-0.5 text-[9px] uppercase text-muted">
+                        consultor
+                      </span>
+                    )}
                     <span className="text-[10px] text-muted">{p.n_assets} ativos</span>
                   </button>
                 );

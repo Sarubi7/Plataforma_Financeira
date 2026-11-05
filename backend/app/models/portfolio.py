@@ -30,6 +30,8 @@ class Portfolio(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(120))
     base_currency: Mapped[str] = mapped_column(String(3), default="BRL")
     is_default: Mapped[bool] = mapped_column(default=False)
+    is_model_benchmark: Mapped[bool] = mapped_column(default=False)
+    is_external_reference: Mapped[bool] = mapped_column(default=False)
 
     positions: Mapped[list[PortfolioPosition]] = relationship(
         back_populates="portfolio", cascade="all, delete-orphan"
@@ -41,9 +43,7 @@ class Portfolio(Base, TimestampMixin):
 
 class PortfolioPosition(Base, TimestampMixin):
     __tablename__ = "portfolio_positions"
-    __table_args__ = (
-        UniqueConstraint("portfolio_id", "asset_id", name="uq_portfolio_asset"),
-    )
+    __table_args__ = (UniqueConstraint("portfolio_id", "asset_id", name="uq_portfolio_asset"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     portfolio_id: Mapped[int] = mapped_column(
@@ -62,9 +62,7 @@ class PortfolioPosition(Base, TimestampMixin):
 
 class PortfolioSnapshot(Base):
     __tablename__ = "portfolio_snapshots"
-    __table_args__ = (
-        UniqueConstraint("portfolio_id", "date", name="uq_portfolio_snapshot_date"),
-    )
+    __table_args__ = (UniqueConstraint("portfolio_id", "date", name="uq_portfolio_snapshot_date"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     portfolio_id: Mapped[int] = mapped_column(

@@ -42,6 +42,39 @@ INDEX_SYMBOLS: dict[str, tuple[str, str, str, str]] = {
 #: indicadores considerados "best-effort" — indisponibilidade não é falha crítica
 BEST_EFFORT_CODES = {"SP500", "NASDAQ", "DOW", "VIX", "GOLD", "WTI", "BRENT"}
 
+#: campos de ``Ticker.info`` usados pelo motor de Valuation (ver
+#: app/engines/valuation.py). Não confundir com fast_info (preço/quote).
+_VALUATION_INFO_FIELDS = (
+    "beta",
+    "freeCashflow",
+    "operatingCashflow",
+    "totalDebt",
+    "totalCash",
+    "returnOnEquity",
+    "returnOnAssets",
+    "debtToEquity",
+    "dividendYield",
+    "payoutRatio",
+    "targetMeanPrice",
+    "targetHighPrice",
+    "targetLowPrice",
+    "targetMedianPrice",
+    "numberOfAnalystOpinions",
+    "recommendationMean",
+    "recommendationKey",
+    "earningsGrowth",
+    "revenueGrowth",
+    "ebitda",
+    "totalRevenue",
+    "trailingEps",
+    "bookValue",
+    "sharesOutstanding",
+    "marketCap",
+    "currentPrice",
+    "sector",
+    "industry",
+)
+
 
 def _import_yf():
     try:
@@ -253,6 +286,54 @@ class YahooFinanceProvider(MarketDataProvider):
             source_key=self.key,
             fetched_at=utcnow(),
         )
+
+    # -- valuation (campos complementares p/ ValuationEngine) ----------
+    def get_valuation_fields(self, symbol: str) -> dict:
+        """``Ticker.info`` — beta, FCF, dívida, consenso de analistas etc.
+
+        Fonte NÃO-OFICIAL, sem SLA (ver módulo). Usada só como insumo
+        complementar do ValuationEngine (app/engines/valuation.py), nunca como
+        fonte de preço — para preço/cotação use ``get_quote``.
+        """
+        yf = _import_yf()
+        try:
+            info = yf.Ticker(symbol).info
+        except Exception as exc:  # noqa: BLE001
+            raise ProviderUnavailable(f"Yahoo info {symbol}: {exc}") from exc
+        if not info or info.get("currentPrice") is None:
+            raise DataNotFound(f"Yahoo sem dados de valuation para {symbol}")
+        return {k: info.get(k) for k in _VALUATION_INFO_FIELDS}
+
+    # -- consenso de mercado (distribuição de recomendações) ------------
+    def get_recommendations_trend(self, symbol: str) -> list[dict]:
+        """``Ticker.recommendations`` — contagem de compra-forte/compra/neutro/
+        venda/venda-forte por período (0m = mês atual, -1m/-2m/-3m = anteriores).
+
+        NÃO há, nesta fonte, a instituição responsável por cada recomendação nem
+        os valores individuais de preço-alvo — só os agregados (ver
+        get_valuation_fields). Linha ausente ou vazia -> lista vazia, nunca
+        inventa contagem.
+        """
+        yf = _import_yf()
+        try:
+            df = yf.Ticker(symbol).recommendations
+        except Exception as exc:  # noqa: BLE001
+            raise ProviderUnavailable(f"Yahoo recommendations {symbol}: {exc}") from exc
+        if df is None or df.empty:
+            return []
+        rows = []
+        for _, r in df.iterrows():
+            rows.append(
+                {
+                    "period": str(r.get("period")),
+                    "strong_buy": int(r.get("strongBuy") or 0),
+                    "buy": int(r.get("buy") or 0),
+                    "hold": int(r.get("hold") or 0),
+                    "sell": int(r.get("sell") or 0),
+                    "strong_sell": int(r.get("strongSell") or 0),
+                }
+            )
+        return rows
 
 
 def _opt_float(value) -> float | None:

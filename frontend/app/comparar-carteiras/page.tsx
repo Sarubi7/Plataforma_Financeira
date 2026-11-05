@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+
 import { PortfolioComparison } from "@/components/carteira/PortfolioComparison";
 
 export const metadata = { title: "Comparar Carteiras · PIF" };
@@ -12,7 +14,9 @@ export default function CompararCarteirasPage() {
           concentração e sobreposição, com a metodologia exposta.
         </p>
       </header>
-      <PortfolioComparison />
+      <Suspense>
+        <PortfolioComparison />
+      </Suspense>
     </div>
   );
 }

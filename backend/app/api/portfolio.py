@@ -42,6 +42,8 @@ def _summary_out(db: Session, p: Portfolio) -> PortfolioSummaryOut:
         id=p.id,
         name=p.name,
         is_default=p.is_default,
+        is_model_benchmark=p.is_model_benchmark,
+        is_external_reference=p.is_external_reference,
         total_value=s.total_value,
         total_cost=s.total_cost,
         result_abs=s.result_abs,
@@ -90,8 +92,14 @@ def list_portfolios(db: Session = Depends(get_db)) -> list[PortfolioListItem]:
         s = compute_summary(db, p)
         out.append(
             PortfolioListItem(
-                id=p.id, name=p.name, is_default=p.is_default,
-                n_assets=s.n_assets, total_value=s.total_value, result_pct=s.result_pct,
+                id=p.id,
+                name=p.name,
+                is_default=p.is_default,
+                is_model_benchmark=p.is_model_benchmark,
+                is_external_reference=p.is_external_reference,
+                n_assets=s.n_assets,
+                total_value=s.total_value,
+                result_pct=s.result_pct,
             )
         )
     return out

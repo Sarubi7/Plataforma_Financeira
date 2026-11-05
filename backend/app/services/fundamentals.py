@@ -49,12 +49,12 @@ METRIC_META: dict[str, tuple[str, str]] = {
     "gross_debt": ("Dívida Bruta", "currency"),
     "net_debt": ("Dívida Líquida", "currency"),
     "cash": ("Caixa e Equivalentes", "currency"),
+    "margin_of_safety_pct": ("Margem de Segurança", "pct"),
+    "consolidated_fair_value": ("Valor Justo Consolidado", "price"),
 }
 
 
-def load_fundamentals(
-    db: Session, asset_ids: Iterable[int]
-) -> dict[int, CompanyFundamentals]:
+def load_fundamentals(db: Session, asset_ids: Iterable[int]) -> dict[int, CompanyFundamentals]:
     """Melhor linha de fundamentos por ativo (respeitando SOURCE_PRIORITY)."""
     ids = list(asset_ids)
     if not ids:
@@ -116,8 +116,7 @@ def snapshot_bands(f: CompanyFundamentals) -> list[dict]:
     if cagr is not None:
         rating = "Alto" if cagr > 0.12 else "Moderado" if cagr >= 0.04 else "Baixo"
         basis = (
-            f"Crescimento de receita em 5 anos = {cagr * 100:.1f}% a.a. "
-            "(alto > 12%; baixo < 4%)"
+            f"Crescimento de receita em 5 anos = {cagr * 100:.1f}% a.a. (alto > 12%; baixo < 4%)"
         )
         bands.append({"label": "Crescimento", "rating": rating, "basis": [basis]})
 

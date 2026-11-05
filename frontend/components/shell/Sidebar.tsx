@@ -24,6 +24,8 @@ const NAV: { section: string; items: Item[] }[] = [
     section: "Análise",
     items: [
       { href: "/empresas", label: "Empresas", icon: "▤", ready: true },
+      { href: "/consenso", label: "Consenso de Mercado", icon: "◎", ready: true },
+      { href: "/oportunidades", label: "Matriz de Oportunidades", icon: "✦", ready: true },
       { href: "/screener", label: "Screener", icon: "⚗", ready: true },
       { href: "/comparador", label: "Comparador", icon: "⇄", ready: true },
       { href: "/tecnico", label: "Análise Técnica", icon: "∿", ready: true },
@@ -36,6 +38,7 @@ const NAV: { section: string; items: Item[] }[] = [
       { href: "/comparar-carteiras", label: "Comparar Carteiras", icon: "⇆", ready: true },
       { href: "/risco", label: "Risk Center", icon: "⚠", ready: true },
       { href: "/carteiras-modelo", label: "Carteira Quantitativa", icon: "★", ready: true },
+      { href: "/carteiras-consultores", label: "Carteiras de Consultores", icon: "✎", ready: true },
       { href: "/watchlist", label: "Watchlist", icon: "☆", ready: true },
     ],
   },

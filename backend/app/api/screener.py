@@ -17,16 +17,32 @@ from app.schemas.assets import (
     ScreenerResultOut,
 )
 from app.services.fundamentals import METRIC_META, load_fundamentals
+from app.services.valuation import load_valuations
 
 router = APIRouter(tags=["screener"])
 
 _SCREENABLE = {
-    "pl", "pvp", "ev_ebitda", "dividend_yield", "roe", "roic", "net_margin",
-    "net_debt_ebitda", "revenue_cagr_5y", "fundamental_score", "market_cap", "price",
+    "pl",
+    "pvp",
+    "ev_ebitda",
+    "dividend_yield",
+    "roe",
+    "roic",
+    "net_margin",
+    "net_debt_ebitda",
+    "revenue_cagr_5y",
+    "fundamental_score",
+    "market_cap",
+    "price",
     "change_pct",
+    "margin_of_safety_pct",
 }
-_OPS = {"gt": lambda a, b: a > b, "gte": lambda a, b: a >= b,
-        "lt": lambda a, b: a < b, "lte": lambda a, b: a <= b}
+_OPS = {
+    "gt": lambda a, b: a > b,
+    "gte": lambda a, b: a >= b,
+    "lt": lambda a, b: a < b,
+    "lte": lambda a, b: a <= b,
+}
 
 
 def _parse_criteria(raw: str) -> list[ScreenerCriterion]:
@@ -110,6 +126,7 @@ _COMPARE_ROWS: list[tuple[str, bool | None]] = [
     ("net_debt_ebitda", False),
     ("current_ratio", True),
     ("fundamental_score", True),
+    ("margin_of_safety_pct", True),
 ]
 
 
@@ -123,17 +140,16 @@ def _resolve(db: Session, ticker: str) -> Asset:
 
 
 @router.get("/compare", response_model=CompareOut)
-def compare(
-    a: str = Query(...), b: str = Query(...), db: Session = Depends(get_db)
-) -> CompareOut:
+def compare(a: str = Query(...), b: str = Query(...), db: Session = Depends(get_db)) -> CompareOut:
     asset_a, asset_b = _resolve(db, a), _resolve(db, b)
     latest = {r.asset_id: r for r in db.scalars(select(AssetPriceLatest))}
     fund = load_fundamentals(db, [asset_a.id, asset_b.id])
+    valuations = load_valuations(db, [asset_a.id, asset_b.id])
     sources = source_map(db)
 
     fa, fb = fund.get(asset_a.id), fund.get(asset_b.id)
-    row_a = build_row(asset_a, latest.get(asset_a.id), fa, sources)
-    row_b = build_row(asset_b, latest.get(asset_b.id), fb, sources)
+    row_a = build_row(asset_a, latest.get(asset_a.id), fa, sources, valuations.get(asset_a.id))
+    row_b = build_row(asset_b, latest.get(asset_b.id), fb, sources, valuations.get(asset_b.id))
 
     def val(row: AssetRowOut, f: object | None, key: str) -> float | None:
         v = getattr(row, key, None)
