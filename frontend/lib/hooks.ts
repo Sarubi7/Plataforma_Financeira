@@ -206,6 +206,49 @@ export function useCreatePortfolioFromSelection() {
   });
 }
 
+/** Adiciona os ativos marcados (1 cota cada) a uma carteira já existente. Se o ativo já
+ * estiver na carteira, soma a quantidade e recalcula o preço médio pelo custo real
+ * (quantidade e preço médio atuais + a cota nova, pelo preço de mercado informado). */
+export function useAddSelectionToPortfolio() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (v: {
+      portfolioId: number;
+      items: { ticker: string; price: number | null }[];
+    }) => {
+      const current = await api.portfolio(v.portfolioId);
+      const byTicker = new Map(current.positions.map((p) => [p.ticker, p]));
+      for (const it of v.items) {
+        const existing = byTicker.get(it.ticker);
+        if (existing) {
+          const addQty = 1;
+          const newQty = existing.quantity + addQty;
+          const newAvgPrice =
+            existing.avg_price != null && it.price != null
+              ? (existing.quantity * existing.avg_price + addQty * it.price) / newQty
+              : existing.avg_price ?? it.price ?? null;
+          await api.upsertPosition(v.portfolioId, {
+            ticker: it.ticker,
+            quantity: newQty,
+            avg_price: newAvgPrice,
+          });
+        } else {
+          await api.upsertPosition(v.portfolioId, {
+            ticker: it.ticker,
+            quantity: 1,
+            avg_price: it.price ?? undefined,
+          });
+        }
+      }
+      return current;
+    },
+    onSuccess: (_data, v) => {
+      qc.invalidateQueries({ queryKey: ["portfolios"] });
+      qc.invalidateQueries({ queryKey: ["portfolio", v.portfolioId] });
+    },
+  });
+}
+
 export const useOptimalPortfolio = (assets: number, lookback: number) =>
   useQuery({
     queryKey: ["optimal-portfolio", assets, lookback],
