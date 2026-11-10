@@ -25,6 +25,8 @@ from app.schemas.portfolio import (
     PortfolioSummaryOut,
     PositionInput,
     PositionOut,
+    PositionsBulkInput,
+    PositionsBulkOut,
 )
 from app.schemas.risk import RiskOut
 from app.services import portfolio as svc
@@ -148,6 +150,22 @@ def upsert_position(
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return _summary_out(db, _load(db, portfolio_id))
+
+
+@router.put("/{portfolio_id}/positions/bulk", response_model=PositionsBulkOut)
+def bulk_update_positions(
+    portfolio_id: int, body: PositionsBulkInput, db: Session = Depends(get_db)
+) -> PositionsBulkOut:
+    """Atualiza preço médio (e opcionalmente quantidade) de várias posições já
+    existentes na carteira de uma vez — não cria posição nova (ver
+    ``services.portfolio.bulk_update_positions``)."""
+    p = _load(db, portfolio_id)
+    updated, not_found = svc.bulk_update_positions(
+        db, p, [(it.ticker, it.quantity, it.avg_price) for it in body.items]
+    )
+    return PositionsBulkOut(
+        updated=updated, not_found=not_found, portfolio=_summary_out(db, _load(db, portfolio_id))
+    )
 
 
 @router.delete("/{portfolio_id}/positions/{ticker}", response_model=PortfolioSummaryOut)

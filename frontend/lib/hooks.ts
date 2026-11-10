@@ -190,6 +190,19 @@ export function usePositionMutation(portfolioId: number) {
   };
 }
 
+/** Atualiza preço médio (e opcionalmente quantidade) de várias posições já
+ * existentes na carteira de uma vez — para preencher o custo de compra sem
+ * precisar editar ativo por ativo. */
+export function useBulkUpdatePositions(portfolioId: number) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (items: { ticker: string; quantity?: number; avg_price?: number }[]) =>
+      api.bulkUpdatePositions(portfolioId, items),
+    onSuccess: () =>
+      qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("portfolio") }),
+  });
+}
+
 /** Cria uma carteira e adiciona, nela, os ativos marcados em Consenso/Oportunidades
  * (1 cota cada, preço médio = preço atual quando disponível — o usuário ajusta depois). */
 export function useCreatePortfolioFromSelection() {

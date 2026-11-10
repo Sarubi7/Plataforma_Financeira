@@ -22,6 +22,16 @@ class PositionInput(BaseModel):
     note: str | None = Field(default=None, max_length=280)
 
 
+class PositionBulkItem(BaseModel):
+    ticker: str
+    quantity: float | None = Field(default=None, gt=0)
+    avg_price: float | None = Field(default=None, gt=0)
+
+
+class PositionsBulkInput(BaseModel):
+    items: list[PositionBulkItem] = Field(min_length=1, max_length=200)
+
+
 class PositionOut(BaseModel):
     ticker: str
     name: str
@@ -51,6 +61,12 @@ class PortfolioSummaryOut(BaseModel):
     n_priced: int
     as_of: date | None
     positions: list[PositionOut]
+
+
+class PositionsBulkOut(BaseModel):
+    updated: int
+    not_found: list[str]
+    portfolio: PortfolioSummaryOut
 
 
 class PortfolioListItem(BaseModel):

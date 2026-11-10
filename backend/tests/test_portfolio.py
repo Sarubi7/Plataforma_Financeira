@@ -77,6 +77,51 @@ def test_crud_and_summary(client, market):
     assert client.get(f"/portfolios/{pid}").json()["n_assets"] == 2
 
 
+def test_bulk_update_positions_fills_missing_avg_price(client, market):
+    pid = client.post("/portfolios", json={"name": "Teste bulk"}).json()["id"]
+    for tk, q in [("PETR4", 100), ("VALE3", 50), ("WEGE3", 200)]:
+        r = client.put(f"/portfolios/{pid}/positions", json={"ticker": tk, "quantity": q})
+        assert r.status_code == 200
+
+    s = client.get(f"/portfolios/{pid}").json()
+    assert all(p["avg_price"] is None for p in s["positions"])
+    assert all(p["result_abs"] is None for p in s["positions"])
+
+    r = client.put(
+        f"/portfolios/{pid}/positions/bulk",
+        json={
+            "items": [
+                {"ticker": "PETR4", "avg_price": 28.0},
+                {"ticker": "VALE3", "avg_price": 62.0},
+                {"ticker": "NAOEXISTE", "avg_price": 10.0},
+            ]
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["updated"] == 2
+    assert body["not_found"] == ["NAOEXISTE"]
+
+    positions = {p["ticker"]: p for p in body["portfolio"]["positions"]}
+    assert positions["PETR4"]["avg_price"] == 28.0
+    assert positions["PETR4"]["result_abs"] is not None
+    assert positions["VALE3"]["avg_price"] == 62.0
+    assert positions["WEGE3"]["avg_price"] is None  # não incluído no lote — intacto
+    assert positions["WEGE3"]["quantity"] == 200  # quantidade preservada
+
+
+def test_bulk_update_positions_can_also_update_quantity(client, market):
+    pid = _make(client)
+    r = client.put(
+        f"/portfolios/{pid}/positions/bulk",
+        json={"items": [{"ticker": "PETR4", "quantity": 150}]},
+    )
+    assert r.status_code == 200
+    positions = {p["ticker"]: p for p in r.json()["portfolio"]["positions"]}
+    assert positions["PETR4"]["quantity"] == 150
+    assert positions["PETR4"]["avg_price"] == 28.0  # preço médio preservado
+
+
 def test_default_portfolio(client, market):
     assert client.get("/portfolios/default").status_code == 404
     pid = _make(client)

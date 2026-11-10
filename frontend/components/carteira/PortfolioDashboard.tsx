@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { clsx } from "clsx";
 
-import { usePortfolio, usePositionMutation } from "@/lib/hooks";
+import { useBulkUpdatePositions, usePortfolio, usePositionMutation } from "@/lib/hooks";
 import { fmtCompact, fmtPrice } from "@/lib/format";
 import type { Position } from "@/lib/types";
 import { Card, Delta } from "@/components/ui/primitives";
@@ -28,7 +28,11 @@ function Kpi({ label, value, sub }: { label: string; value: React.ReactNode; sub
 export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
   const { data, isLoading, isError, error, refetch } = usePortfolio(portfolioId);
   const { remove } = usePositionMutation(portfolioId);
+  const bulkUpdate = useBulkUpdatePositions(portfolioId);
   const [form, setForm] = useState<"new" | Position | null>(null);
+  const [bulkEditing, setBulkEditing] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [bulkMsg, setBulkMsg] = useState<string | null>(null);
 
   if (isLoading) return <LoadingCard rows={8} />;
   if (isError || !data)
@@ -37,6 +41,46 @@ export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
         <ErrorState error={error} onRetry={() => refetch()} />
       </Card>
     );
+
+  function startBulkEdit() {
+    setDraft(
+      Object.fromEntries(
+        (data!.positions ?? []).map((p) => [p.ticker, p.avg_price != null ? String(p.avg_price) : ""]),
+      ),
+    );
+    setBulkMsg(null);
+    setBulkEditing(true);
+  }
+
+  function cancelBulkEdit() {
+    setBulkEditing(false);
+    setDraft({});
+    setBulkMsg(null);
+  }
+
+  async function saveBulkEdit() {
+    const items = Object.entries(draft)
+      .map(([ticker, raw]) => ({ ticker, avg_price: raw.trim() ? Number(raw.replace(",", ".")) : undefined }))
+      .filter((it) => it.avg_price !== undefined && !Number.isNaN(it.avg_price) && it.avg_price! > 0) as {
+      ticker: string;
+      avg_price: number;
+    }[];
+    if (items.length === 0) {
+      setBulkMsg("Preencha ao menos um preço médio.");
+      return;
+    }
+    try {
+      const result = await bulkUpdate.mutateAsync(items);
+      setBulkMsg(
+        `${result.updated} posiç${result.updated === 1 ? "ão atualizada" : "ões atualizadas"}` +
+          (result.not_found.length ? ` · não encontrados: ${result.not_found.join(", ")}` : ""),
+      );
+      setBulkEditing(false);
+      setDraft({});
+    } catch {
+      setBulkMsg("Falha ao salvar. Tente novamente.");
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -75,15 +119,46 @@ export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-muted">Posições</p>
-          {form === null && (
-            <button
-              onClick={() => setForm("new")}
-              className="text-[12px] text-accent hover:underline"
-            >
-              + adicionar ativo
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {bulkEditing ? (
+              <>
+                <button
+                  onClick={saveBulkEdit}
+                  disabled={bulkUpdate.isPending}
+                  className="rounded-md bg-accent px-2.5 py-1 text-[12px] font-medium text-white disabled:opacity-60"
+                >
+                  {bulkUpdate.isPending ? "Salvando…" : "Salvar preços"}
+                </button>
+                <button onClick={cancelBulkEdit} className="text-[12px] text-muted hover:text-primary">
+                  cancelar
+                </button>
+              </>
+            ) : (
+              form === null && (
+                <>
+                  {data.positions.length > 0 && (
+                    <button
+                      onClick={startBulkEdit}
+                      className="text-[12px] text-accent hover:underline"
+                    >
+                      preencher preços médios
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setForm("new")}
+                    className="text-[12px] text-accent hover:underline"
+                  >
+                    + adicionar ativo
+                  </button>
+                </>
+              )
+            )}
+          </div>
         </div>
+
+        {bulkMsg && (
+          <p className="border-b border-border-subtle px-4 py-2 text-[12px] text-secondary">{bulkMsg}</p>
+        )}
 
         {form !== null && (
           <div className="p-3">
@@ -124,7 +199,19 @@ export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
                       <span className="block text-[10px] text-muted">{p.sector ?? ""}</span>
                     </td>
                     <td className="tnum px-4 py-2 text-right">{p.quantity.toLocaleString("pt-BR")}</td>
-                    <td className="tnum px-4 py-2 text-right">{fmtPrice(p.avg_price)}</td>
+                    <td className="tnum px-4 py-2 text-right">
+                      {bulkEditing ? (
+                        <input
+                          value={draft[p.ticker] ?? ""}
+                          onChange={(e) => setDraft((d) => ({ ...d, [p.ticker]: e.target.value }))}
+                          placeholder="0,00"
+                          inputMode="decimal"
+                          className="tnum w-24 rounded border border-border-subtle bg-inset px-1.5 py-1 text-right text-[13px]"
+                        />
+                      ) : (
+                        fmtPrice(p.avg_price)
+                      )}
+                    </td>
                     <td className="tnum px-4 py-2 text-right">{fmtPrice(p.price)}</td>
                     <td className="tnum px-4 py-2 text-right">
                       {p.value != null ? `R$ ${fmtCompact(p.value)}` : "—"}
@@ -136,18 +223,22 @@ export function PortfolioDashboard({ portfolioId }: { portfolioId: number }) {
                       {p.weight != null ? `${p.weight.toFixed(1)}%` : "—"}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <button
-                        onClick={() => setForm(p)}
-                        className="text-[11px] text-muted hover:text-secondary"
-                      >
-                        editar
-                      </button>
-                      <button
-                        onClick={() => remove.mutate(p.ticker)}
-                        className={clsx("ml-2 text-[11px] text-muted hover:text-neg", remove.isPending && "opacity-50")}
-                      >
-                        remover
-                      </button>
+                      {!bulkEditing && (
+                        <>
+                          <button
+                            onClick={() => setForm(p)}
+                            className="text-[11px] text-muted hover:text-secondary"
+                          >
+                            editar
+                          </button>
+                          <button
+                            onClick={() => remove.mutate(p.ticker)}
+                            className={clsx("ml-2 text-[11px] text-muted hover:text-neg", remove.isPending && "opacity-50")}
+                          >
+                            remover
+                          </button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

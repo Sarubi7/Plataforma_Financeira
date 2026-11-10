@@ -20,6 +20,7 @@ import type {
   PortfolioListItem,
   PortfolioOptimization,
   PortfolioSummary,
+  PositionsBulkResult,
   PriceSeries,
   RiskResponse,
   Watchlist,
@@ -166,6 +167,15 @@ export const api = {
     }),
   deletePosition: (id: number, ticker: string) =>
     get<PortfolioSummary>(`/portfolios/${id}/positions/${ticker}`, { method: "DELETE" }),
+  bulkUpdatePositions: (
+    id: number,
+    items: { ticker: string; quantity?: number; avg_price?: number }[],
+  ) =>
+    get<PositionsBulkResult>(`/portfolios/${id}/positions/bulk`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items }),
+    }),
   portfolioPerformance: (id: number, period: string) =>
     get<Performance>(`/portfolios/${id}/performance?period=${period}`),
   portfolioComposition: (id: number) => get<Composition>(`/portfolios/${id}/composition`),

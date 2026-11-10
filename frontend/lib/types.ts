@@ -419,6 +419,12 @@ export interface PortfolioSummary {
   positions: Position[];
 }
 
+export interface PositionsBulkResult {
+  updated: number;
+  not_found: string[];
+  portfolio: PortfolioSummary;
+}
+
 export interface PortfolioListItem {
   id: number;
   name: string;

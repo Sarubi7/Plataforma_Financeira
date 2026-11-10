@@ -67,6 +67,36 @@ def upsert_position(
     return pos
 
 
+def bulk_update_positions(
+    db: Session,
+    portfolio: Portfolio,
+    items: list[tuple[str, float | None, float | None]],
+) -> tuple[int, list[str]]:
+    """Atualiza preço médio (e opcionalmente quantidade) de posições que já
+    existem na carteira, numa única transação. ``items`` é
+    ``(ticker, quantity|None, avg_price|None)`` — campo ``None`` mantém o valor
+    atual. Ao contrário de ``upsert_position``, nunca cria posição nova: tickers
+    que não estão na carteira voltam em ``not_found``, sem alterar nada.
+    """
+    by_ticker = {pos.asset.ticker: pos for pos in portfolio.positions}
+    updated = 0
+    not_found: list[str] = []
+    for ticker, quantity, avg_price in items:
+        pos = by_ticker.get(ticker.upper())
+        if pos is None:
+            not_found.append(ticker.upper())
+            continue
+        if quantity is not None:
+            pos.quantity = quantity
+        if avg_price is not None:
+            pos.avg_price = avg_price
+        updated += 1
+    db.commit()
+    if updated:
+        snapshot_portfolio(db, portfolio)
+    return updated, not_found
+
+
 def remove_position(db: Session, portfolio: Portfolio, ticker: str) -> bool:
     asset = db.scalar(select(Asset).where(Asset.ticker == ticker.upper()))
     if asset is None:
