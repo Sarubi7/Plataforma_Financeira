@@ -7,6 +7,7 @@ Uso:
     python -m scripts.manage refresh-macro [--full]
     python -m scripts.manage seed-assets
     python -m scripts.manage refresh-prices [--full] [--tickers PETR4,VALE3]
+    python -m scripts.manage clean-phantom-bars  # remove barras com OHLC zerado já gravadas
     python -m scripts.manage refresh-asset-info
     python -m scripts.manage refresh-valuation [--tickers PETR4,VALE3]
     python -m scripts.manage refresh-consensus [--tickers PETR4,VALE3]
@@ -115,7 +116,8 @@ def cmd_refresh_prices(args: argparse.Namespace) -> int:
         r = refresh_prices(db, _tickers(args), full=args.full, triggered_by="USER")
     print(
         f"Ativos: {r.assets}  barras: {r.bars_written}  cotações: {r.quotes_updated}  "
-        f"flags QA: {r.quality_flags}  status: {r.status}"
+        f"flags QA: {r.quality_flags}  barras fantasma rejeitadas: {r.bars_rejected}  "
+        f"status: {r.status}"
     )
     if r.failed:
         print(f"Falhas: {r.failed}")
@@ -140,6 +142,18 @@ def cmd_refresh_fundamentals(args: argparse.Namespace) -> int:
     if r.failed:
         print(f"Falhas: {r.failed}")
     return 0 if r.status != "FAILED" else 1
+
+
+def cmd_clean_phantom_bars(_args: argparse.Namespace) -> int:
+    """Apaga barras fantasma (OHLC zerado, só fechamento) já gravadas no
+    histórico de preços — resíduo de um bug na ingestão (ver Fase 22)."""
+    from app.ingestion.prices import purge_phantom_bars
+
+    init_db()
+    with SessionLocal() as db:
+        r = purge_phantom_bars(db)
+    print(f"Barras fantasma apagadas: {r.deleted}  preço atual recalculado em: {r.relatested} ativos")
+    return 0
 
 
 def cmd_refresh_fii(_args: argparse.Namespace) -> int:
@@ -371,6 +385,7 @@ def main(argv: list[str] | None = None) -> int:
     p_fund.add_argument("--tickers", help="Lista separada por vírgula")
     p_fund.add_argument("--no-detail", action="store_true", help="Só resultado.php (rápido)")
     sub.add_parser("refresh-fii")
+    sub.add_parser("clean-phantom-bars")
     p_cvm = sub.add_parser("refresh-cvm")
     p_cvm.add_argument("--tickers", help="Lista separada por vírgula")
     p_val = sub.add_parser("refresh-valuation")
@@ -394,6 +409,7 @@ def main(argv: list[str] | None = None) -> int:
         "refresh-asset-info": cmd_refresh_asset_info,
         "refresh-fundamentals": cmd_refresh_fundamentals,
         "refresh-fii": cmd_refresh_fii,
+        "clean-phantom-bars": cmd_clean_phantom_bars,
         "refresh-cvm": cmd_refresh_cvm,
         "refresh-valuation": cmd_refresh_valuation,
         "refresh-consensus": cmd_refresh_consensus,

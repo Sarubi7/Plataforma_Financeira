@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from sqlalchemy import func, select
@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.models import Asset, AssetPriceHistory, AssetPriceLatest
 from app.models.base import utcnow
 from app.models.logs import DataQualityIssue, DataUpdateLog
-from app.providers.base import ProviderError
+from app.providers.base import OHLCVBar, PriceHistory, ProviderError
 from app.providers.registry import get_registry
 from app.providers.yahoo import YahooFinanceProvider
 from app.services.data_sources import source_id_by_key
@@ -34,6 +34,7 @@ class PriceRefreshResult:
     quotes_updated: int = 0
     failed: list[str] = field(default_factory=list)
     quality_flags: int = 0
+    bars_rejected: int = 0
 
     @property
     def status(self) -> str:
@@ -119,8 +120,10 @@ def refresh_prices(
             except ProviderError:
                 result.failed.append(symbol)
 
-        for symbol, hist in histories.items():
+        for symbol, raw_hist in histories.items():
             asset = by_symbol[symbol]
+            hist, rejected = _drop_phantom_bars(db, asset, raw_hist)
+            result.bars_rejected += rejected
             written = _write_price_history(db, asset.id, hist, source_id)
             result.bars_written += written
             result.quality_flags += _flag_price_outliers(db, asset, hist)
@@ -135,6 +138,31 @@ def refresh_prices(
     log.finished_at = utcnow()
     db.commit()
     return result
+
+
+def _is_phantom_bar(bar) -> bool:
+    """Yahoo às vezes serve um dia com o fechamento preenchido mas abertura,
+    máxima, mínima e volume todos zerados/ausentes — um pregão real nunca tem
+    essa combinação. Provavelmente uma cotação ainda não finalizada pela fonte;
+    tratamos como "sem dado nesse dia" em vez de gravar permanentemente."""
+    return bool(bar.close) and not (bar.open or bar.high or bar.low or bar.volume)
+
+
+def _drop_phantom_bars(db: Session, asset: Asset, hist: PriceHistory) -> tuple[PriceHistory, int]:
+    good = [b for b in hist.bars if not _is_phantom_bar(b)]
+    rejected = len(hist.bars) - len(good)
+    for bar in hist.bars:
+        if _is_phantom_bar(bar):
+            db.add(
+                DataQualityIssue(
+                    entity="asset_price",
+                    entity_ref=f"{asset.ticker}@{bar.bar_date.isoformat()}",
+                    issue_type="INVALID_VALUE",
+                    severity="LOW",
+                    details={"close": bar.close, "reason": "OHLC zerado, só fechamento"},
+                )
+            )
+    return replace(hist, bars=good), rejected
 
 
 def _write_price_history(db: Session, asset_id: int, hist, source_id: int | None) -> int:
@@ -294,5 +322,71 @@ def refresh_asset_info(
     log.status = result.status
     log.rows_affected = result.quotes_updated
     log.finished_at = utcnow()
+    db.commit()
+    return result
+
+
+@dataclass(slots=True)
+class PhantomCleanupResult:
+    deleted: int = 0
+    relatested: int = 0
+
+
+def purge_phantom_bars(db: Session) -> PhantomCleanupResult:
+    """Remove barras fantasma (OHLC zerado, só fechamento — ver ``_is_phantom_bar``)
+    já gravadas no histórico antes da correção que passou a rejeitá-las na
+    ingestão. Para os ativos cujo ``asset_price_latest`` ainda apontava para uma
+    dessas barras, recalcula a partir da última barra boa remanescente."""
+    result = PhantomCleanupResult()
+
+    phantom = list(
+        db.scalars(
+            select(AssetPriceHistory).where(
+                AssetPriceHistory.open == 0, AssetPriceHistory.high == 0,
+                AssetPriceHistory.low == 0, AssetPriceHistory.volume == 0,
+                AssetPriceHistory.close > 0,
+            )
+        )
+    )
+    if not phantom:
+        return result
+
+    phantom_dates: dict[int, set] = {}
+    for row in phantom:
+        phantom_dates.setdefault(row.asset_id, set()).add(row.date)
+
+    pinned_asset_ids = {
+        latest.asset_id
+        for latest in db.scalars(
+            select(AssetPriceLatest).where(AssetPriceLatest.asset_id.in_(phantom_dates))
+        )
+        if latest.ref_date in phantom_dates.get(latest.asset_id, set())
+    }
+
+    for row in phantom:
+        db.delete(row)
+    result.deleted = len(phantom)
+    db.flush()
+
+    for asset_id in pinned_asset_ids:
+        asset = db.get(Asset, asset_id)
+        last = db.scalar(
+            select(AssetPriceHistory)
+            .where(AssetPriceHistory.asset_id == asset_id)
+            .order_by(AssetPriceHistory.date.desc())
+            .limit(1)
+        )
+        if asset is None or last is None:
+            continue
+        bar = OHLCVBar(
+            last.date, last.open, last.high, last.low, last.close, last.adj_close, last.volume
+        )
+        hist = PriceHistory(
+            symbol=asset.yahoo_symbol or asset.ticker, bars=[bar],
+            source_key="yahoo_finance", fetched_at=last.fetched_at,
+        )
+        if _update_latest(db, asset, hist, last.source_id, "yahoo_finance"):
+            result.relatested += 1
+
     db.commit()
     return result
